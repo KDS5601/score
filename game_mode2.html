@@ -10,19 +10,19 @@
 <body>
   <main id="game" aria-label="경기 점수판">
     <div class="board">
-      <header class="brand"><span aria-hidden="true">◎</span> ROBIN HOOD</header>
+      <header class="brand"><span aria-hidden="true"></span>ROBIN HOOD</header>
       <section class="camera" aria-label="과녁 카메라">
         <video id="video" playsinline muted autoplay></video>
         <span id="camera-status" role="status">카메라 대기 중</span>
       </section>
       <section class="score-panel" aria-label="점수 기록">
         <div class="controls">
-          <button type="button" id="start" class="metal">START</button>
-          <button type="button" id="stop" class="metal" disabled>STOP</button>
+          <button type="button" id="start">START</button>
+          <button type="button" id="stop" disabled>STOP</button>
           <fieldset id="mode" class="game-options" aria-label="경기 방식">
-            <label><input type="radio" name="mode" value="3">미니게임 (18발)</label>
-            <label><input type="radio" name="mode" value="6" checked>정규게임 (36발)</label>
-            <label><input type="radio" name="mode" value="ranking" id="ranking">랭킹게임</label>
+            <label title="미니게임 (18발)"><input type="radio" name="mode" value="3" aria-description="18발">mini</label>
+            <label title="정규게임 (36발)"><input type="radio" name="mode" value="6" aria-description="36발" checked>regular</label>
+            <label title="랭킹게임"><input type="radio" name="mode" value="ranking" id="ranking">ranking</label>
           </fieldset>
           <div class="game-info">
             <span>시작 시각 <b id="started">--:--:--</b></span>
@@ -33,7 +33,7 @@
         </div>
         <form id="end-form">
           <table id="current" aria-label="현재 엔드"></table>
-          <button id="confirm" type="submit" disabled>확 인</button>
+          <button id="confirm" type="submit" disabled>확인</button>
         </form>
         <div id="history-block">
           <span id="x-count" title="이번 경기의 X 총합">X : 0</span>
