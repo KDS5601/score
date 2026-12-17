@@ -23,25 +23,22 @@
 }
 
 :root {
-  color-scheme: dark;
-  --background: #191522;
-  --surface: #2a2438;
-  --header: #483962;
-  --grid: #524466;
-  --text: #faf7ff;
-  --secondary: #dcd2ee;
-  --accent: #cda8ff;
-  --on-accent: #28143f;
+  color-scheme: light;
+  --background: #ffffff;
+  --surface: #ffffff;
+  --header: #eee7fb;
+  --grid: #d9cfea;
+  --text: #261d35;
+  --secondary: #504161;
+  --accent: #6936ac;
+  --on-accent: #ffffff;
 }
 
 * { box-sizing: border-box; }
 
 body {
   margin: 0;
-  background:
-    radial-gradient(ellipse at 0 0, #392752, transparent 54%),
-    radial-gradient(ellipse at 100% 100%, #312247, transparent 46%),
-    var(--background);
+  background: var(--background);
   color: var(--text);
   font-family: "Nanum Gothic", "Malgun Gothic", sans-serif;
   font-variant-numeric: tabular-nums;
@@ -102,9 +99,9 @@ button:disabled { cursor: default; }
   place-items: center;
   min-height: 0;
   overflow: hidden;
-  border: 1px solid #594478;
+  border: 1px solid #d5c5ef;
   border-radius: 1cqw;
-  background: #171221;
+  background: #f7f4ff;
 }
 
 video { position: absolute; width: 100%; height: 100%; object-fit: cover; }
@@ -112,13 +109,13 @@ video { position: absolute; width: 100%; height: 100%; object-fit: cover; }
 /* Keep the target artwork behind the video and only show it while idle. */
 .camera:has(#camera-status:not(:empty)) {
   background:
-    repeating-radial-gradient(circle, transparent 0 calc(8% - 1px), #cda8ff25 8%, transparent calc(8% + 1px)),
-    radial-gradient(circle, #453063, #251b37 56%, #171221);
+    repeating-radial-gradient(circle, transparent 0 calc(8% - 1px), #8154c334 8%, transparent calc(8% + 1px)),
+    radial-gradient(circle, #e6d8ff, #f2ebff 56%, #f7f4ff);
 }
 
 #camera-status {
   position: absolute;
-  color: #e5d7ff;
+  color: #513777;
   font-size: 1.4cqw;
   text-align: center;
 }
@@ -132,10 +129,10 @@ video { position: absolute; width: 100%; height: 100%; object-fit: cover; }
   text-wrap: balance;
   line-height: 1.4;
   aspect-ratio: 1;
-  border: 1px solid #cda8ff66;
+  border: 1px solid #bba0e5;
   border-radius: 50%;
-  background: #392655;
-  box-shadow: 0 0 3em #ad78ff33;
+  background: #ffffff;
+  box-shadow: 0 0 3em #8854d52b;
 }
 
 #camera-status:not(:empty)::before {
@@ -143,7 +140,7 @@ video { position: absolute; width: 100%; height: 100%; object-fit: cover; }
   width: 3.2em;
   height: 3.2em;
   margin: 0 auto .7em;
-  background: url("assets/camera.svg") center / contain no-repeat;
+  background: url("assets/camera.svg?v=6") center / contain no-repeat;
 }
 
 /* Size the controls and tables relative to the score panel in both layouts. */
@@ -170,7 +167,7 @@ video { position: absolute; width: 100%; height: 100%; object-fit: cover; }
   padding: 0;
   border: 1px solid transparent;
   border-radius: 1.45cqw;
-  background: linear-gradient(115deg, #e4caff, var(--accent) 70%);
+  background: linear-gradient(115deg, #8551c6, var(--accent) 70%);
   color: var(--on-accent);
   font-weight: 700;
   white-space: nowrap;
@@ -216,7 +213,7 @@ video { position: absolute; width: 100%; height: 100%; object-fit: cover; }
   margin: 0;
   width: .9em;
   height: .9em;
-  border: .09em solid #b2a2c9;
+  border: .09em solid #9181a7;
   border-radius: 50%;
   cursor: inherit;
 }
@@ -252,7 +249,7 @@ video { position: absolute; width: 100%; height: 100%; object-fit: cover; }
   height: 6.3cqw;
   margin-left: auto;
   padding-inline: 1.65cqw;
-  border-color: #87709f;
+  border-color: #aa94ce;
   background: transparent;
   color: var(--text);
   font-size: 2.65cqw;
@@ -272,13 +269,13 @@ video { position: absolute; width: 100%; height: 100%; object-fit: cover; }
 
 #confirm { width: 22cqw; height: 7.3cqw; margin-block: auto; font-size: 3.1cqw; }
 #start:disabled, #stop:disabled, #confirm:disabled, #restore:disabled {
-  background: #352d44;
-  border-color: #514362;
-  color: #b6a9c9;
+  background: #f3f0f7;
+  border-color: #e0d9eb;
+  color: #726880;
 }
 
 @media (hover: hover) {
-  #start:enabled:hover, #stop:enabled:hover, #confirm:enabled:hover { background: #e2caff; }
+  #start:enabled:hover, #stop:enabled:hover, #confirm:enabled:hover { background: #552692; }
   #restore:enabled:hover { border-color: var(--accent); }
 }
 
@@ -309,6 +306,7 @@ table {
   line-height: 1.15;
   border-radius: 1.8cqw;
   background: var(--surface);
+  box-shadow: 0 0 0 1px var(--grid), 0 .5cqw 2cqw #56248e0c;
 }
 
 th, td { padding: 0; font-weight: 400; }
@@ -329,25 +327,25 @@ thead th {
 }
 
 #current thead th {
-  background: #7952ad;
+  background: #7644b9;
   color: white;
-  border-color: #9876c6;
+  border-color: #a984d7;
 }
 
-#current .sum { background: #493463; }
+#current .sum { background: #e9dcff; }
 #elapsed { color: var(--accent); }
 
 tbody tr { height: 8.75cqw; }
 tbody th { color: var(--secondary); }
 #current tbody th, #current .sum { color: var(--accent); font-weight: 700; }
-#history tbody tr:nth-child(even) { background: #30283f; }
+#history tbody tr:nth-child(even) { background: #faf8fe; }
 .sum, .set-total, tfoot th { overflow-wrap: anywhere; font-weight: 700; }
-.sum { background: #403354; }
+.sum { background: #f1eafd; }
 .set-start:not(:first-child) > * { border-top: 2px solid #9276b6; }
-.set-total { background: #382e4b; line-height: 1.6; }
+.set-total { background: #f6f1ff; line-height: 1.6; }
 .set-total small { display: block; font-size: .72em; font-weight: 400; color: var(--secondary); }
 
-tfoot th { height: 9cqw; background: #564174; }
+tfoot th { height: 9cqw; background: #e4d5fb; }
 tfoot th:last-child { background: var(--accent); color: var(--on-accent); font-size: 1.13em; }
 
 .edit-score, .point {
@@ -363,7 +361,7 @@ tfoot th:last-child { background: var(--accent); color: var(--on-accent); font-s
 
 .edit-score {
   text-decoration: underline;
-  text-decoration-color: #a992ca;
+  text-decoration-color: #9670c7;
   text-underline-offset: .18em;
 }
 
@@ -371,14 +369,14 @@ tfoot th:last-child { background: var(--accent); color: var(--on-accent); font-s
   outline: 2px solid var(--accent);
   outline-offset: -2px;
   border-radius: .9cqw;
-  background: #53406f;
+  background: #f2eaff;
 }
 
 #current .point { font-size: 1.08em; }
 .point:disabled { opacity: 1; -webkit-text-fill-color: currentColor; }
 #history .point:focus { font-size: 1.25em; font-weight: 700; }
 td:has(.point) { position: relative; }
-.point[aria-invalid="true"] { outline: 2px solid #fba8b2; outline-offset: -2px; }
+.point[aria-invalid="true"] { outline: 2px solid #bd2046; outline-offset: -2px; }
 .score-warning {
   position: absolute;
   z-index: 2;
