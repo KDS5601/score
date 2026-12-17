@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>ROBIN HOOD</title>
-  <link rel="stylesheet" href="style.css?v=7">
-  <script src="game.js" defer></script>
+  <link rel="stylesheet" href="style.css?v=8">
+  <script src="game.js?v=8" defer></script>
 </head>
 <body>
   <main id="game" aria-label="경기 점수판">
@@ -18,7 +18,8 @@
       <section class="score-panel" aria-label="점수 기록">
         <div class="controls">
           <button type="button" id="start">START</button>
-          <button type="button" id="stop" disabled>STOP</button>
+          <button type="button" id="pause" disabled>PAUSE</button>
+          <button type="button" id="stop" title="경기 종료 및 점수 초기화" disabled>STOP</button>
           <fieldset id="mode" class="game-options" aria-label="경기 방식">
             <label title="미니게임 (18발)"><input type="radio" name="mode" value="3" aria-description="18발">mini</label>
             <label title="정규게임 (36발)"><input type="radio" name="mode" value="6" aria-description="36발" checked>regular</label>

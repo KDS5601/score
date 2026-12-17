@@ -8,6 +8,7 @@ const historyTable = byId('history');
 const cameraStatus = byId('camera-status');
 const video = byId('video');
 const start = byId('start');
+const pause = byId('pause');
 const stop = byId('stop');
 const confirmEnd = byId('confirm');
 
@@ -16,7 +17,7 @@ const ranking = byId('ranking');
 let shots = ranking.checked ? 6 : Number(mode.querySelector(':checked').value);
 let scores = [];
 let endIndex = 0;
-let running = false;
+let activeGame = false;
 let cameraRequest = null;
 const storageKey = 'robin-hood.previous-game.v1';
 const scorePattern = /^(?:[0-9]+|[Xx])$/;
@@ -78,13 +79,6 @@ function persistPreviousGame() {
     byId('storage-status').textContent = '';
   } catch {
     byId('storage-status').textContent = '브라우저 저장이 차단되어 이 탭에서만 불러올 수 있습니다.';
-  }
-}
-
-function saveStoppedTime() {
-  if (!running && resumedAt !== null && previousGame?.startedAt === startedAt) {
-    previousGame.playedMs = elapsedMs();
-    persistPreviousGame();
   }
 }
 
@@ -220,7 +214,7 @@ function historyInput(end, shot) {
     updateHistoryTotals();
     if (end === endIndex) renderCurrent();
     else updateTotal();
-    if (!running) saveGame();
+    if (!activeGame) saveGame();
   });
   return input;
 }
@@ -288,10 +282,16 @@ function renderHistory() {
 }
 
 function updateControls() {
-  start.disabled = running;
-  stop.disabled = !running;
-  mode.disabled = running;
-  const canEnterScore = running && scores.length < ends;
+  const paused = activeGame && resumedAt === null;
+  start.disabled = activeGame;
+  pause.disabled = !activeGame;
+  pause.textContent = paused ? 'RESUME' : 'PAUSE';
+  pause.classList.toggle('resume', paused);
+  stop.disabled = !startedAt;
+  restore.disabled = paused || !previousGame;
+  for (const field of historyTable.querySelectorAll('input, button')) field.disabled = paused;
+  mode.disabled = activeGame;
+  const canEnterScore = activeGame && !paused && scores.length < ends;
   confirmEnd.disabled = !canEnterScore;
   for (const input of current.querySelectorAll('input')) input.disabled = !canEnterScore;
   updateTotal();
@@ -330,8 +330,7 @@ async function showCamera() {
 }
 
 function newBoard(begin) {
-  saveStoppedTime();
-  running = begin;
+  activeGame = begin;
   startedAt = begin ? Date.now() : 0;
   resumedAt = begin ? performance.now() : null;
   playedMs = 0;
@@ -353,43 +352,48 @@ start.addEventListener('click', () => {
   current.querySelector('input').focus();
 });
 
-function stopGame() {
-  if (scores.length === ends) {
-    playedMs = elapsedMs();
-    resumedAt = null;
-  }
-  running = false;
-  saveGame();
-  updateControls();
-  syncClock();
+function freezeClock() {
+  playedMs = elapsedMs();
+  resumedAt = null;
 }
 
+function focusNextShot() {
+  const fields = [...current.querySelectorAll('input')];
+  (fields.find(input => !input.value || !input.validity.valid) ?? fields[0]).focus();
+}
+
+pause.addEventListener('click', () => {
+  if (resumedAt === null) {
+    resumedAt = performance.now();
+  } else {
+    freezeClock();
+  }
+  updateControls();
+  syncClock();
+  if (resumedAt !== null) focusNextShot();
+});
+
 stop.addEventListener('click', () => {
-  const invalid = document.querySelector('.point:invalid');
-  if (invalid) invalid.reportValidity();
-  else stopGame();
+  saveGame();
+  newBoard(false);
 });
 
 restore.addEventListener('click', () => {
-  saveStoppedTime();
   const game = previousGame;
   if (!game) return;
-  if (running) saveGame();
+  if (activeGame) saveGame();
   shots = game.shots;
   mode.querySelector('input[value="' + (game.ranking === true ? 'ranking' : shots) + '"]').checked = true;
   scores = game.scores.map(row => [...row]);
   endIndex = Math.min(scores.length, ends - 1);
   startedAt = game.startedAt;
   playedMs = game.playedMs;
-  running = scores.length < ends;
-  resumedAt = running ? performance.now() : null;
+  activeGame = scores.length < ends;
+  resumedAt = activeGame ? performance.now() : null;
   renderCurrent(game.draft);
   renderHistory();
   syncClock();
-  if (running) {
-    const fields = [...current.querySelectorAll('input')];
-    (fields.find(input => !input.value || !input.validity.valid) ?? fields[0]).focus();
-  }
+  if (activeGame) focusNextShot();
 });
 
 current.addEventListener('input', updateTotal);
@@ -404,7 +408,7 @@ current.addEventListener('keydown', event => {
 
 byId('end-form').addEventListener('submit', event => {
   event.preventDefault();
-  if (!running || scores.length === ends) return;
+  if (confirmEnd.disabled) return;
   const invalidEdit = historyTable.querySelector('input:invalid');
   if (invalidEdit) {
     invalidEdit.reportValidity();
@@ -413,8 +417,11 @@ byId('end-form').addEventListener('submit', event => {
   scores.push([...current.querySelectorAll('input')].map(input => input.value || '0'));
   renderHistory();
   if (scores.length === ends) {
+    freezeClock();
+    activeGame = false;
     renderCurrent();
-    stopGame();
+    saveGame();
+    syncClock();
     return;
   }
   endIndex++;
@@ -423,10 +430,8 @@ byId('end-form').addEventListener('submit', event => {
 });
 
 window.addEventListener('pagehide', () => {
-  saveStoppedTime();
   releaseCamera();
 });
 window.addEventListener('pageshow', showCamera);
 
-restore.disabled = !previousGame;
 newBoard(false);
