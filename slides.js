@@ -2,30 +2,19 @@
 
 window.idleSlides = (() => {
   const panel = document.getElementById('slides');
-  const listUrl = 'https://raw.githubusercontent.com/KDS5601/score/slide-list/slides.json';
+  const listUrl = 'https://robinhood-score-slides.vivaciousaccordion32.chatgpt.site/slides.json';
   const interval = 45_000;
   let timer;
   let generation = 0;
 
   async function loadOnce() {
     try {
-      const root = document.documentElement;
-      let list;
-      if (root.dataset.driveSlides !== undefined) {
-        if (root.dataset.driveSlides === 'loading') {
-          await new Promise(resolve => {
-            document.addEventListener('drive-slides-ready', resolve, { once: true });
-            setTimeout(resolve, 10000);
-          });
-        }
-        list = JSON.parse(root.dataset.driveSlides);
-      } else {
-        const response = await fetch(listUrl + '?t=' + Date.now(), {
-          cache: 'no-store', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(8000)
-        });
-        if (!response.ok) return [];
-        list = await response.json();
-      }
+      const response = await fetch(listUrl + '?t=' + Date.now(), {
+        cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer',
+        signal: AbortSignal.timeout(10000)
+      });
+      if (!response.ok) return [];
+      const list = await response.json();
       return Array.isArray(list)
         ? list.filter(id => typeof id === 'string' && /^[\w-]{10,100}$/.test(id)) : [];
     } catch {

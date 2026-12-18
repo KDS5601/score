@@ -5,23 +5,6 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const read = file => fs.readFileSync(file, 'utf8');
 
-test('Drive reader ignores unrelated rows and sends no cookies', async () => {
-  const html = '<tr data-id="image-file-1"><td data-tooltip="a.jpg Image"></td></tr>' +
-    '<tr data-id="other-file-2"><td data-tooltip="b.pdf"></td></tr>';
-  const scope = vm.createContext({
-    chrome: { runtime: { onMessage: { addListener() {} } } },
-    AbortSignal, Date, fetch: async (url, options) => {
-      assert.equal(options.credentials, 'omit');
-      assert.equal(options.cache, 'no-store');
-      return new Response(html);
-    }
-  });
-  vm.runInContext(read('drive-refresh/folder.js'), scope);
-  assert.deepEqual([...await scope.readFolder()], ['image-file-1']);
-  scope.fetch = async () => new Response('');
-  assert.equal((await scope.readFolder()).length, 0);
-});
-
 test('one folder request per page, even after rotation and STOP', async () => {
   let ids = ['image-file-1', 'image-file-2'];
   let calls = 0;
@@ -34,7 +17,13 @@ test('one folder request per page, even after rotation and STOP', async () => {
       documentElement: { dataset: {} }, getElementById: () => panel
     });
     const scope = vm.createContext({
-      chrome: { runtime: { sendMessage: async () => { calls++; return ids; } } },
+      AbortSignal,
+      fetch: async (url, options) => {
+        calls++;
+        assert.equal(options.credentials, 'omit');
+        assert.equal(options.cache, 'no-store');
+        return Response.json(ids);
+      },
       window: {}, document, Event, clearTimeout() {},
       setTimeout(fn, ms) { if (ms === 45000) next = fn; },
       Image: class {
@@ -43,7 +32,6 @@ test('one folder request per page, even after rotation and STOP', async () => {
         remove() { image = null; }
       }
     });
-    vm.runInContext(read('drive-refresh/scoreboard.js'), scope);
     vm.runInContext(read('slides.js'), scope);
     scope.window.idleSlides.show(true);
     await new Promise(setImmediate);

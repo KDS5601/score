@@ -21,13 +21,8 @@ START로 경기를 시작하고 PAUSE로 일시정지합니다. RESUME을 누르
 
 첫 화면과 STOP 초기화 후에는 점수표 위치에 광고를 표시합니다. START, 경기 복구, 일시정지, 최종 결과 화면에서는 광고가 나오지 않습니다. 사진은 45초 간격으로 순환하며, 표시할 사진이 없으면 ‘지금 이자리 광고주 모집’을 표시합니다.
 
-매장 Chrome에서 다음 설정을 한 번만 하면 점수판을 열거나 새로고침할 때 공개 Drive 폴더를 직접 확인합니다.
+[공개 광고 폴더](https://drive.google.com/drive/folders/1-vN954CYbRm3fh4buzOFPUWcxWZ_WgZG)에서 사진을 변경한 뒤 대기 화면에서 F5를 누릅니다. 진행 중인 경기에서 새로고침하면 현재 점수가 사라질 수 있습니다.
 
-1. 저장소의 drive-refresh 폴더를 PC에 보관합니다. ZIP을 받았다면 먼저 압축을 풉니다.
-2. Chrome에서 `chrome://extensions`를 열고 개발자 모드를 켭니다.
-3. ‘압축해제된 확장 프로그램을 로드합니다’를 눌러 manifest.json이 들어 있는 drive-refresh 폴더를 선택합니다.
-4. https://kds5601.github.io/score/ 에서 경기가 끝난 뒤 F5로 새 사진 목록을 불러옵니다. 경기 중 새로고침하면 진행 중인 점수가 사라질 수 있습니다.
+점수판을 열거나 새로고침할 때만 [광고 목록 서버](https://robinhood-score-slides.vivaciousaccordion32.chatgpt.site/slides.json)가 지정된 폴더의 공개 페이지를 읽고 사진 ID를 반환합니다. 로그인 정보나 API 키는 필요하지 않습니다. 폴더 첫 페이지의 JPG, JPEG, PNG, WebP, GIF, AVIF 파일이 대상입니다. 하위 폴더와 비공개 파일은 읽지 않습니다. 사진은 Google에서 직접 불러옵니다.
 
-확장 프로그램은 지정된 공개 폴더만 로그인 쿠키 없이 조회합니다. 첫 페이지에서 JPG, JPEG, PNG, WebP, GIF, AVIF 파일을 찾습니다. 하위 폴더는 읽지 않습니다. 점수판은 이미 읽은 목록으로만 사진을 순환합니다. STOP이나 탭 이동으로 목록을 갱신하지 않습니다. 폴더가 비었거나 조회할 수 없으면 모집 문구를 표시합니다.
-
-확장 프로그램을 설치하지 않으면 GitHub Actions → Refresh public slide list → Run workflow를 main에서 실행한 뒤 점수판을 새로고침합니다. 이 방식은 공개 사진 ID 목록을 slide-list 브랜치에 남깁니다. 예약 실행은 없습니다.
+STOP과 사진 전환 시에는 기존 목록을 재사용합니다. 예약 동기화는 없습니다. 목록이 비거나 불러올 수 없으면 모집 문구가 표시됩니다. 네트워크가 복구되면 F5를 눌러 다시 확인합니다.
