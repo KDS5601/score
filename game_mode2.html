@@ -4,8 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>ROBIN HOOD</title>
-  <link rel="stylesheet" href="style.css?v=8">
-  <script src="game.js?v=8" defer></script>
+  <link rel="stylesheet" href="style.css?v=9">
+  <script src="slides.js?v=9" defer></script>
+  <script src="game.js?v=9" defer></script>
 </head>
 <body>
   <main id="game" aria-label="경기 점수판">
@@ -32,13 +33,18 @@
           </div>
           <small id="storage-status" role="status"></small>
         </div>
-        <form id="end-form">
-          <table id="current" aria-label="현재 엔드"></table>
-          <button id="confirm" type="submit" disabled>확인</button>
-        </form>
-        <div id="history-block">
-          <span id="x-count" title="이번 경기의 X 총합">X : 0</span>
-          <table id="history" aria-label="전체 엔드 점수"></table>
+        <div class="score-area">
+          <div id="slides" aria-label="광고" hidden>
+            <strong>지금 이자리 광고주 모집</strong>
+          </div>
+          <form id="end-form">
+            <table id="current" aria-label="현재 엔드"></table>
+            <button id="confirm" type="submit" disabled>확인</button>
+          </form>
+          <div id="history-block">
+            <span id="x-count" title="이번 경기의 X 총합">X : 0</span>
+            <table id="history" aria-label="전체 엔드 점수"></table>
+          </div>
         </div>
       </section>
     </div>

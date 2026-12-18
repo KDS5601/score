@@ -433,3 +433,34 @@ td:nth-child(n+4) .score-warning { left: auto; right: 0; }
   #current .point:focus, #history .point:focus { font-size: max(16px, 1.2em); }
   #end-form { gap: 2.5cqw; padding-bottom: 2.5cqw; }
 }
+
+.score-area {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1 0 auto;
+}
+
+/* Preserve the table geometry when switching between play and idle. */
+#slides:not([hidden]) ~ * { visibility: hidden; }
+#slides:not([hidden]) {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border: 1px solid var(--grid);
+  border-radius: 1.8cqw;
+  background: radial-gradient(ellipse at top left, #ebe7ff, white 60%, #f2efff);
+  color: var(--accent);
+  font-size: 6.5cqw;
+  letter-spacing: -.045em;
+}
+#slides img {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: white;
+}
+#slides:has(img) strong { visibility: hidden; }

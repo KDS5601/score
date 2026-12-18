@@ -1,0 +1,35 @@
+name: Refresh public slide list
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17,47 * * * *'
+  push:
+    branches: [main]
+    paths: ['.github/workflows/slides.yml', 'scripts/slides.py']
+
+permissions:
+  contents: write
+concurrency: public-slide-list
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - name: Publish only the public image IDs on a separate branch
+        run: |
+          python3 scripts/slides.py > "$RUNNER_TEMP/slides.json"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          if git ls-remote --exit-code origin refs/heads/slide-list; then
+            git fetch origin slide-list
+            git switch --detach FETCH_HEAD
+          else
+            git switch --orphan slide-list
+          fi
+          cp "$RUNNER_TEMP/slides.json" slides.json
+          git add slides.json
+          git diff --cached --quiet && exit 0
+          git commit -m "Refresh public slides"
+          git push origin HEAD:refs/heads/slide-list

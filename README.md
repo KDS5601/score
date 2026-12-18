@@ -16,3 +16,11 @@ START로 경기를 시작하고 PAUSE로 일시정지합니다. RESUME을 누르
 ## 라이선스
 
 프로그램 소스(HTML, CSS, JavaScript)에는 [MIT 라이선스](LICENSE)가 적용됩니다. 나눔글꼴은 [SIL Open Font License](assets/fonts/OFL.txt)를 따릅니다. 배경 이미지에는 코드의 MIT 라이선스가 적용되지 않습니다.
+
+## 대기 화면 광고
+
+첫 화면과 STOP 초기화 후에는 점수표 위치에 광고를 표시합니다. START, 경기 복구, 일시정지, 최종 결과 화면에서는 광고가 나오지 않습니다. 사진은 45초 간격으로 순환하며, 표시할 사진이 없으면 ‘지금 이자리 광고주 모집’을 표시합니다.
+
+연결한 Google Drive 폴더에 공개 가능한 광고 이미지만 올려 주세요. 로그인 없이 볼 수 있는 폴더의 첫 페이지에서 JPG, JPEG, PNG, WebP, GIF, AVIF 확장자를 찾습니다. 하위 폴더는 읽지 않습니다. 원본 사진은 Google에서 불러오며 공개 파일 ID 목록만 GitHub의 slide-list 브랜치에 저장합니다.
+
+GitHub Actions의 Refresh public slide list가 30분마다 실행되도록 예약되어 있습니다. 수동 실행도 가능합니다. 대기 화면에서는 약 5분마다 목록을 다시 확인합니다. 예약 지연과 캐시로 반영 시간이 더 걸릴 수 있습니다. Drive 공개 페이지 구조가 바뀌면 scripts/slides.py를 갱신해야 합니다.

@@ -288,6 +288,7 @@ function updateControls() {
   pause.textContent = paused ? 'RESUME' : 'PAUSE';
   pause.classList.toggle('resume', paused);
   stop.disabled = !startedAt;
+  window.idleSlides?.show(!startedAt);
   restore.disabled = paused || !previousGame;
   for (const field of historyTable.querySelectorAll('input, button')) field.disabled = paused;
   mode.disabled = activeGame;
