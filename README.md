@@ -21,6 +21,13 @@ START로 경기를 시작하고 PAUSE로 일시정지합니다. RESUME을 누르
 
 첫 화면과 STOP 초기화 후에는 점수표 위치에 광고를 표시합니다. START, 경기 복구, 일시정지, 최종 결과 화면에서는 광고가 나오지 않습니다. 사진은 45초 간격으로 순환하며, 표시할 사진이 없으면 ‘지금 이자리 광고주 모집’을 표시합니다.
 
-연결한 Google Drive 폴더에 공개 가능한 광고 이미지만 올려 주세요. 로그인 없이 볼 수 있는 폴더의 첫 페이지에서 JPG, JPEG, PNG, WebP, GIF, AVIF 확장자를 찾습니다. 하위 폴더는 읽지 않습니다. 원본 사진은 Google에서 불러오며 공개 파일 ID 목록만 GitHub의 slide-list 브랜치에 저장합니다.
+매장 Chrome에서 다음 설정을 한 번만 하면 점수판을 열거나 새로고침할 때 공개 Drive 폴더를 직접 확인합니다.
 
-GitHub Actions의 Refresh public slide list가 30분마다 실행되도록 예약되어 있습니다. 수동 실행도 가능합니다. 대기 화면에서는 약 5분마다 목록을 다시 확인합니다. 예약 지연과 캐시로 반영 시간이 더 걸릴 수 있습니다. Drive 공개 페이지 구조가 바뀌면 scripts/slides.py를 갱신해야 합니다.
+1. 저장소의 drive-refresh 폴더를 PC에 보관합니다. ZIP을 받았다면 먼저 압축을 풉니다.
+2. Chrome에서 `chrome://extensions`를 열고 개발자 모드를 켭니다.
+3. ‘압축해제된 확장 프로그램을 로드합니다’를 눌러 manifest.json이 들어 있는 drive-refresh 폴더를 선택합니다.
+4. https://kds5601.github.io/score/ 에서 경기가 끝난 뒤 F5로 새 사진 목록을 불러옵니다. 경기 중 새로고침하면 진행 중인 점수가 사라질 수 있습니다.
+
+확장 프로그램은 지정된 공개 폴더만 로그인 쿠키 없이 조회합니다. 첫 페이지에서 JPG, JPEG, PNG, WebP, GIF, AVIF 파일을 찾습니다. 하위 폴더는 읽지 않습니다. 점수판은 이미 읽은 목록으로만 사진을 순환합니다. STOP이나 탭 이동으로 목록을 갱신하지 않습니다. 폴더가 비었거나 조회할 수 없으면 모집 문구를 표시합니다.
+
+확장 프로그램을 설치하지 않으면 GitHub Actions → Refresh public slide list → Run workflow를 main에서 실행한 뒤 점수판을 새로고침합니다. 이 방식은 공개 사진 ID 목록을 slide-list 브랜치에 남깁니다. 예약 실행은 없습니다.
