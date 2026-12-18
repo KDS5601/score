@@ -1,11 +1,6 @@
 name: Refresh public slide list
 on:
   workflow_dispatch:
-  schedule:
-    - cron: '17,47 * * * *'
-  push:
-    branches: [main]
-    paths: ['.github/workflows/slides.yml', 'scripts/slides.py']
 
 permissions:
   contents: write

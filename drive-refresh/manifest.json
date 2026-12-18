@@ -1,0 +1,13 @@
+{
+  "manifest_version": 3,
+  "name": "ROBIN HOOD 광고 새로고침",
+  "version": "1.0.0",
+  "description": "점수판을 열 때 지정된 공개 Drive 폴더에서 광고 사진 목록을 한 번 읽습니다.",
+  "host_permissions": ["https://drive.google.com/*"],
+  "background": { "service_worker": "folder.js" },
+  "content_scripts": [{
+    "matches": ["https://kds5601.github.io/score/game_mode2.html*"],
+    "run_at": "document_start",
+    "js": ["scoreboard.js"]
+  }]
+}
