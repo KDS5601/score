@@ -69,7 +69,6 @@ function saveGame() {
   const draft = [...current.querySelectorAll('input')].map(input => input.value);
   if (!startedAt || (previousGame && !scores.length && draft.every(value => value === ''))) return;
   previousGame = { shots, ranking: ranking.checked, scores: scores.map(row => [...row]), draft, startedAt, playedMs: elapsedMs() };
-  restore.disabled = false;
   persistPreviousGame();
 }
 
@@ -229,7 +228,7 @@ function historyInput(end, shot) {
     updateHistoryTotals();
     if (end === endIndex) renderCurrent();
     else updateTotal();
-    if (!activeGame) saveGame();
+    if (scores.length === ends) saveGame();
   });
   return input;
 }
@@ -305,7 +304,7 @@ function updateControls() {
   pause.classList.toggle('resume', paused);
   stop.disabled = !startedAt;
   window.idleSlides?.show(!startedAt);
-  restore.disabled = paused || !previousGame;
+  restore.disabled = paused || !previousGame || (activeGame && scores.length === ends);
   for (const field of historyTable.querySelectorAll('input, button')) field.disabled = paused;
   mode.disabled = activeGame;
   const canEnterScore = activeGame && !paused && scores.length < ends;
@@ -387,7 +386,7 @@ pause.addEventListener('click', () => {
   }
   updateControls();
   syncClock();
-  if (resumedAt !== null) focusNextShot();
+  if (!confirmEnd.disabled) focusNextShot();
 });
 
 stop.addEventListener('click', () => {
@@ -434,11 +433,9 @@ byId('end-form').addEventListener('submit', event => {
   scores.push([...current.querySelectorAll('input')].map(input => input.value || '0'));
   renderHistory();
   if (scores.length === ends) {
-    freezeClock();
-    activeGame = false;
+    // Lock score entry but keep the match clock running until PAUSE or STOP.
     renderCurrent();
     saveGame();
-    syncClock();
     return;
   }
   endIndex++;
@@ -447,6 +444,7 @@ byId('end-form').addEventListener('submit', event => {
 });
 
 window.addEventListener('pagehide', () => {
+  if (activeGame && scores.length === ends) saveGame();
   releaseCamera();
 });
 window.addEventListener('pageshow', showCamera);
