@@ -404,19 +404,23 @@ restore.addEventListener('click', () => {
   endIndex = Math.min(scores.length, ends - 1);
   startedAt = game.startedAt;
   playedMs = game.playedMs;
-  activeGame = scores.length < ends;
-  resumedAt = activeGame ? performance.now() : null;
+  activeGame = true;
+  resumedAt = performance.now();
   renderCurrent(game.draft);
   renderHistory();
   syncClock();
-  if (activeGame) focusNextShot();
+  if (!confirmEnd.disabled) focusNextShot();
 });
 
 current.addEventListener('input', updateTotal);
 current.addEventListener('keydown', event => {
-  if (event.key !== 'Enter' || !event.target.matches('.point')) return;
+  if (!event.target.matches('.point') || event.isComposing) return;
   const next = event.target.parentElement.nextElementSibling?.querySelector('input');
-  if (next) {
+  if (event.key === 'Tab' && !event.shiftKey && !event.ctrlKey && !event.altKey && !event.metaKey
+      && !next && event.target.value !== '') {
+    event.preventDefault();
+    if (!event.repeat) event.target.form.requestSubmit(confirmEnd);
+  } else if (event.key === 'Enter' && next) {
     event.preventDefault();
     if (event.target.reportValidity()) next.focus();
   }
