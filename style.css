@@ -290,7 +290,8 @@ video { position: absolute; width: 100%; height: 100%; object-fit: cover; }
   grid-template-rows: 0 auto;
 }
 
-/* The counter sits above the total column, including when the set column follows it. */
+/* Align the average and X count with the final shot and total columns. */
+#shot-average,
 #x-count {
   align-self: end;
   margin-bottom: min(1cqw, 4px);
@@ -300,6 +301,9 @@ video { position: absolute; width: 100%; height: 100%; object-fit: cover; }
   color: var(--accent);
   white-space: nowrap;
 }
+
+#shot-average { justify-self: center; font-size: 2.2cqw; line-height: 1.2; }
+#average-value { display: block; font-size: 3.05cqw; }
 
 #history { grid-column: 1 / -1; }
 
@@ -409,7 +413,8 @@ td:nth-child(n+4) .score-warning { left: auto; right: 0; }
   .game-info b { font-size: 3.85cqw; }
   #restore { font-size: 2.95cqw; }
   #confirm { font-size: 3.7cqw; }
-  #x-count { font-size: 3.45cqw; }
+  #shot-average { font-size: 2.65cqw; }
+  #average-value, #x-count { font-size: 3.45cqw; }
   table { font-size: 4.3cqw; }
   thead th { font-size: 3.45cqw; }
   #history thead th:nth-child(9) { font-size: 3cqw; }
