@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>ROBIN HOOD</title>
-  <link rel="stylesheet" href="style.css?v=11">
-  <script src="slides.js?v=11" defer></script>
-  <script src="game.js?v=11" defer></script>
+  <link rel="stylesheet" href="style.css?v=12">
+  <script src="slides.js?v=12" defer></script>
+  <script src="game.js?v=12" defer></script>
 </head>
 <body>
   <main id="game" aria-label="경기 점수판">
@@ -42,6 +42,7 @@
             <button id="confirm" type="submit" disabled>확인</button>
           </form>
           <div id="history-block">
+            <span id="shot-average" title="이번 경기의 발당 평균 점수">평균 <b id="average-value">0.00</b></span>
             <span id="x-count" title="이번 경기의 X 총합">X : 0</span>
             <table id="history" aria-label="전체 엔드 점수"></table>
           </div>

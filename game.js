@@ -160,7 +160,7 @@ function isX(point) {
   return point === 'X' || point === 'x';
 }
 
-function sumScores(points) {
+function scaledTotal(points) {
   const parts = points.map(point => {
     const value = isX(point) ? '10' : String(point);
     const [whole, fraction = ''] = value.split('.');
@@ -170,6 +170,20 @@ function sumScores(points) {
   const scale = Math.max(0, ...parts.map(part => part.fraction.length));
   const sum = parts.reduce((total, { whole, fraction }) =>
     total + BigInt(whole + fraction.padEnd(scale, '0')), 0n);
+  return { sum, scale };
+}
+
+function averageScore(points) {
+  if (!points.length) return '0.00';
+  const { sum, scale } = scaledTotal(points);
+  const divisor = BigInt(points.length) * 10n ** BigInt(scale);
+  // Round once, to the nearest hundredth, including exact half points.
+  const hundredths = (sum * 100n + divisor / 2n) / divisor;
+  return (hundredths / 100n) + '.' + String(hundredths % 100n).padStart(2, '0');
+}
+
+function sumScores(points) {
+  const { sum, scale } = scaledTotal(points);
   const digits = String(sum).padStart(scale + 1, '0');
   const split = digits.length - scale;
   const fraction = digits.slice(split).replace(/0+$/, '');
@@ -179,8 +193,9 @@ function sumScores(points) {
 function updateTotal() {
   const entered = scores[endIndex] ?? [...current.querySelectorAll('input')].map(input => input.value).filter(value => scorePattern.test(value));
   current.querySelector('.sum').textContent = sumScores(entered);
-  const priorEnds = scores.slice(0, endIndex).flat();
-  byId('x-count').textContent = 'X : ' + (priorEnds.filter(isX).length + entered.filter(isX).length);
+  const points = scores.slice(0, endIndex).flat().concat(entered);
+  byId('average-value').textContent = averageScore(points);
+  byId('x-count').textContent = 'X : ' + points.filter(isX).length;
 }
 
 function historyInput(end, shot) {
@@ -242,6 +257,7 @@ function renderHistory() {
   const totalColumn = historyTable.tHead.rows[0].cells.length;
   if (ranking.checked) cell(historyTable.tHead.rows[0], 'th', '세트 계').scope = 'col';
   byId('history-block').style.gridTemplateColumns = 'repeat(' + historyTable.tHead.rows[0].cells.length + ', minmax(0, 1fr))';
+  byId('shot-average').style.gridColumn = totalColumn - 1;
   byId('x-count').style.gridColumn = totalColumn;
   const body = historyTable.createTBody();
   for (let end = 0; end < ends; end++) {
