@@ -3,51 +3,79 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#071328">
   <title>ROBIN HOOD</title>
-  <link rel="stylesheet" href="style.css?v=12">
-  <script src="slides.js?v=12" defer></script>
-  <script src="game.js?v=14" defer></script>
+  <link rel="preload" href="assets/fonts/PretendardVariable.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css?v=16">
+  <script src="i18n.js?v=16" defer></script>
+  <script src="slides.js?v=16" defer></script>
+  <script src="game.js?v=16" defer></script>
 </head>
 <body>
-  <main id="game" aria-label="경기 점수판">
+  <main id="game" data-screen="start" data-mode="6" aria-label="ROBIN HOOD">
+    <svg class="sr-only" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+      <symbol id="icon-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v4m0 10v4M3 12h4m10 0h4"/></symbol>
+      <symbol id="icon-trophy" viewBox="0 0 24 24"><path d="M7 3h10v8a5 5 0 0 1-10 0V3ZM7 5H3v3a4 4 0 0 0 4 4m10-7h4v3a4 4 0 0 1-4 4m-5 4v5m-5 0h10M9 21v-2h6v2"/></symbol>
+      <symbol id="icon-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></symbol>
+    </svg>
     <div class="board">
-      <header class="brand"><span aria-hidden="true"></span>ROBIN HOOD</header>
-      <section class="camera" aria-label="과녁 카메라">
-        <video id="video" playsinline muted autoplay></video>
-        <span id="camera-status" role="status">카메라 대기 중</span>
-      </section>
-      <section class="score-panel" aria-label="점수 기록">
-        <div class="controls">
-          <button type="button" id="start">START</button>
+      <h1 class="sr-only">ROBIN HOOD</h1>
+      <header class="controls">
+        <button type="button" id="restore" data-i18n="restore" disabled>직전 경기 불러오기</button>
+        <div class="play-controls">
+          <button type="button" id="start" data-i18n="start">START</button>
           <button type="button" id="pause" disabled>PAUSE</button>
-          <button type="button" id="stop" title="경기 종료 및 점수 초기화" disabled>STOP</button>
-          <fieldset id="mode" class="game-options" aria-label="경기 방식">
-            <label title="미니게임 (18발)"><input type="radio" name="mode" value="3" aria-description="18발">mini</label>
-            <label title="정규게임 (36발)"><input type="radio" name="mode" value="6" aria-description="36발" checked>regular</label>
-            <label title="랭킹게임"><input type="radio" name="mode" value="ranking" id="ranking">ranking</label>
-          </fieldset>
-          <div class="game-info">
-            <span>시작 시각 <b id="started">--:--:--</b></span>
-            <span>경과 시간 <b id="elapsed">00:00:00</b></span>
-            <button type="button" id="restore" disabled>직전 경기 불러오기</button>
-          </div>
-          <small id="storage-status" role="status"></small>
+          <button type="button" id="stop" data-i18n="stop" disabled>STOP</button>
         </div>
-        <div class="score-area">
-          <div id="slides" aria-label="광고" hidden>
-            <strong>지금 이 자리 광고주 모집</strong>
+        <div class="game-info"><span data-i18n="elapsed">경과 시간</span> <b id="elapsed">00:00:00</b><span class="sr-only"><span data-i18n="started">시작 시각</span> <b id="started">--:--:--</b></span></div>
+        <fieldset id="mode" class="game-options" data-i18n-aria="modeLabel">
+          <label><input type="radio" name="mode" value="3"><span data-i18n="mini">미니</span></label>
+          <label><input type="radio" name="mode" value="6" checked><span data-i18n="regular">정규</span></label>
+          <label><input type="radio" name="mode" value="ranking" id="ranking"><span data-i18n="ranking">랭킹</span></label>
+        </fieldset>
+        <small id="storage-status" role="status"></small>
+      </header>
+      <section class="camera" data-i18n-aria="camera">
+        <video id="video" playsinline muted autoplay></video>
+        <span id="camera-status" role="status"></span>
+        <div id="slides" data-i18n-aria="advertisement" hidden><strong data-i18n="adPlaceholder">지금 이 자리 광고주 모집</strong></div>
+      </section>
+      <section class="start-panel" data-i18n-aria="menu">
+        <div class="menu-modes" role="group" data-i18n-aria="modeLabel">
+          <button type="button" data-mode="3" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#icon-target"/></svg><span data-i18n="mini">미니</span></button>
+          <button type="button" data-mode="6" aria-pressed="true"><svg class="icon" aria-hidden="true"><use href="#icon-target"/></svg><span data-i18n="regular">정규</span></button>
+          <button type="button" data-mode="ranking" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#icon-trophy"/></svg><span data-i18n="rankingLong">랭킹</span></button>
+        </div>
+        <button type="button" id="menu-start"><span class="play-icon" aria-hidden="true"></span><span data-i18n="start">START</span></button>
+        <div class="language-panel">
+          <h2><svg class="icon" aria-hidden="true"><use href="#icon-globe"/></svg><span data-i18n="language">언어 / Language</span></h2>
+          <div class="language-options" role="group" data-i18n-aria="language">
+            <button type="button" data-language="ko" lang="ko" aria-pressed="true">한국어</button>
+            <button type="button" data-language="en" lang="en" aria-pressed="false">English</button>
+            <button type="button" data-language="zh" lang="zh-Hans" aria-pressed="false">中文</button>
+            <button type="button" data-language="ja" lang="ja" aria-pressed="false">日本語</button>
           </div>
+        </div>
+      </section>
+      <section class="score-panel" data-i18n-aria="scorecard">
+        <section class="summary" data-i18n-aria="summary">
+          <div class="total-score"><span data-i18n="totalScore">TOTAL SCORE</span><div><b id="total-value">0</b><span id="maximum-value">/ 360</span></div></div>
+          <div class="metric"><span data-i18n="average">평균</span><b id="average-value">0.00</b></div>
+          <div class="metric"><span>X-10</span><b id="x-count">0회</b></div>
+        </section>
+        <div class="score-area">
           <form id="end-form">
-            <table id="current" aria-label="현재 엔드"></table>
-            <button id="confirm" type="submit" disabled>확인</button>
+            <h2 class="section-title" data-i18n="current">현재 엔드</h2>
+            <div class="table-frame current-frame"><table id="current" data-i18n-aria="current"></table></div>
+            <button id="confirm" type="submit" data-i18n="confirm" disabled>확인</button>
           </form>
           <div id="history-block">
-            <span id="shot-average" title="이번 경기의 발당 평균 점수">평균 <b id="average-value">0.00</b></span>
-            <span id="x-count" title="이번 경기의 X 총합">X : 0</span>
-            <table id="history" aria-label="전체 엔드 점수"></table>
+            <h2 class="section-title" data-i18n="scorecard">점수표</h2>
+            <div class="table-frame history-frame"><table id="history" data-i18n-aria="scorecard"></table></div>
           </div>
         </div>
       </section>
+      <label class="quick-language"><svg class="icon" aria-hidden="true"><use href="#icon-globe"/></svg><span class="sr-only" data-i18n="language">언어 / Language</span><select id="quick-language"><option value="ko">한국어</option><option value="en">English</option><option value="zh">中文</option><option value="ja">日本語</option></select></label>
     </div>
   </main>
 </body>

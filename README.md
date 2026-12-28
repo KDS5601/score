@@ -3,6 +3,10 @@
 
 브라우저에서 과녁 카메라와 점수표를 함께 보는 양궁 점수판입니다. 미니게임(18발), 정규게임(36발), 랭킹게임을 지원합니다. 경기 기록은 해당 브라우저에 저장됩니다.
 
+Figma의 **최종** 페이지에 있는 시작·미니·정규·랭킹 화면을 적용했습니다. 시작 화면에서 한국어·영어·중국어·일본어를 선택합니다. 경기 중에는 왼쪽 아래 언어 선택으로 점수, 입력 중인 값, 경과 시간을 유지하며 언어를 바꿀 수 있습니다. 선택한 언어는 브라우저에 저장됩니다.
+
+현재 엔드 끝에는 입력한 점수의 합계가 즉시 표시됩니다. X는 10점으로 계산되며 금색으로 강조합니다. 랭킹은 3엔드씩 묶어 세트 합계와 세트별 X 횟수를 표시합니다. 입력 중인 엔드는 점수표에서 밝게 표시되고, 완료된 엔드와 같은 높이를 유지합니다.
+
 ## 실행
 
 저장소 루트에서 `python -m http.server 3000`을 실행하고 `http://localhost:3000`을 엽니다. 매장 카메라를 사용할 때는 HTTPS 또는 localhost에서 카메라 접근을 허용해 주세요.
@@ -17,11 +21,21 @@ START로 경기를 시작하고 PAUSE로 일시정지합니다. RESUME을 누르
 
 ## 라이선스
 
-프로그램 소스(HTML, CSS, JavaScript)에는 [MIT 라이선스](LICENSE)가 적용됩니다. 나눔글꼴은 [SIL Open Font License](assets/fonts/OFL.txt)를 따릅니다. 배경 이미지에는 코드의 MIT 라이선스가 적용되지 않습니다.
+프로그램 소스(HTML, CSS, JavaScript)에는 [MIT 라이선스](LICENSE)가 적용됩니다. 화면에 사용하는 프리텐다드는 [SIL Open Font License](assets/fonts/Pretendard-LICENSE.txt)를 따르며 웹용 WOFF2를 함께 제공합니다. 기존 나눔글꼴은 [SIL Open Font License](assets/fonts/OFL.txt)를 따릅니다. 배경 이미지에는 코드의 MIT 라이선스가 적용되지 않습니다.
+
+## 화면 수정
+
+`style.css` 맨 위의 색상 변수를 변경하면 엔드 열, 합계 열, 현재 엔드 행, X 강조, 최종 총점의 색상을 각각 바꿀 수 있습니다. Figma에서 가져온 버튼·테두리는 `assets/ui/`의 개별 SVG로 관리합니다. 표와 글자는 이미지가 아닌 실제 입력 요소입니다. 번역은 `i18n.js`에서 수정합니다.
+
+## 확인
+
+광고 동작 검사: `node --test tests/manual-slides.cjs`
+
+브라우저 검사: `playwright-core`를 별도로 설치한 뒤 `PLAYWRIGHT_CORE_PATH=/path/to/playwright-core node tests/browser-scoreboard.cjs`를 실행합니다. 기본 브라우저는 macOS Chrome이며 다른 위치는 `CHROME_PATH`로 지정합니다. `SCORE_SCREENSHOTS=/path/to/output`을 지정하면 각 언어·경기 방식과 모바일 화면도 저장합니다. 카메라와 광고에는 테스트용 입력을 사용합니다.
 
 ## 대기 화면 광고
 
-첫 화면과 STOP 초기화 후에는 점수표 위치에 광고를 표시합니다. START, 경기 복구, 일시정지, 최종 결과 화면에서는 광고가 나오지 않습니다. 사진은 45초 간격으로 순환하며, 표시할 사진이 없으면 ‘지금 이 자리 광고주 모집’을 표시합니다.
+첫 화면과 STOP 초기화 후에는 왼쪽 카메라 영역에 광고를 표시합니다. 오른쪽에서는 경기 방식과 언어를 선택할 수 있습니다. START, 경기 복구, 일시정지, 최종 결과 화면에서는 광고가 나오지 않습니다. 사진은 45초 간격으로 순환하며, 표시할 사진이 없으면 선택한 언어의 광고 모집 문구를 표시합니다.
 
 [공개 광고 폴더](https://drive.google.com/drive/folders/1-vN954CYbRm3fh4buzOFPUWcxWZ_WgZG)에서 사진을 변경한 뒤 대기 화면에서 F5를 누릅니다. 진행 중인 경기에서 새로고침하면 현재 점수가 사라질 수 있습니다.
 

@@ -34,7 +34,7 @@ window.idleSlides = (() => {
     for (const id of order) {
       if (current?.dataset.id === id) break;
       const image = new Image();
-      image.alt = '매장 광고';
+      image.alt = window.i18n?.t('advertisement') ?? '매장 광고';
       image.dataset.id = id;
       image.referrerPolicy = 'no-referrer';
       image.src = 'https://lh3.googleusercontent.com/d/' + id + '=w1600?t=' + version;

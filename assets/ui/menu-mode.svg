@@ -1,0 +1,15 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="168" height="58" viewBox="0 0 168 58" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Vector">
+<path d="M13 0H155L168 13V45L155 58H13L0 45V13L13 0Z" fill="url(#paint0_linear_0_28)"/>
+<mask id="stroke0_0_28" fill="white">
+<path d="M13 0H155L168 13V45L155 58H13L0 45V13L13 0Z"/>
+</mask>
+<path d="M13 0H155L168 13V45L155 58H13L0 45V13L13 0Z" stroke-width="3.2" stroke-linejoin="round" stroke="#4A84A4" style="stroke:#4A84A4;stroke:color(display-p3 0.2902 0.5176 0.6431);stroke-opacity:1;" mask="url(#stroke0_0_28)"/>
+</g>
+<defs>
+<linearGradient id="paint0_linear_0_28" x1="6.72" y1="16.24" x2="43.4373" y2="96.0051" gradientUnits="userSpaceOnUse">
+<stop stop-color="#0B233B" style="stop-color:#0B233B;stop-color:color(display-p3 0.0431 0.1373 0.2314);stop-opacity:1;"/>
+<stop offset="1" stop-color="#04172C" style="stop-color:#04172C;stop-color:color(display-p3 0.0157 0.0902 0.1725);stop-opacity:1;"/>
+</linearGradient>
+</defs>
+</svg>

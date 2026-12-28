@@ -11,6 +11,8 @@ const start = byId('start');
 const pause = byId('pause');
 const stop = byId('stop');
 const confirmEnd = byId('confirm');
+const t = (key, values) => window.i18n.t(key, values);
+let cameraMessage = '';
 
 const mode = byId('mode');
 const ranking = byId('ranking');
@@ -77,7 +79,7 @@ function persistPreviousGame() {
     localStorage.setItem(storageKey, JSON.stringify(previousGame));
     byId('storage-status').textContent = '';
   } catch {
-    byId('storage-status').textContent = '브라우저 저장이 차단되어 이 탭에서만 불러올 수 있습니다.';
+    byId('storage-status').textContent = t('storageWarning');
   }
 }
 
@@ -91,8 +93,15 @@ function cell(row, tag, value, className = '') {
 
 function makeHeader(table) {
   table.replaceChildren();
+  const columns = document.createElement('colgroup');
+  for (let i = 0; i < shots + 2 + (table === historyTable && ranking.checked ? 1 : 0); i++) {
+    const column = document.createElement('col');
+    column.className = i === 0 ? 'end-column' : i <= shots ? 'shot-column' : i === shots + 1 ? 'total-column' : 'set-column';
+    columns.append(column);
+  }
+  table.append(columns);
   const row = table.createTHead().insertRow();
-  const labels = ['엔드', ...Array.from({length: shots}, (_, i) => i + 1), '계'];
+  const labels = [t('end'), ...Array.from({length: shots}, (_, i) => i + 1), t(table === current ? 'total' : 'endTotal')];
   for (const label of labels) cell(row, 'th', label).scope = 'col';
 }
 
@@ -104,8 +113,11 @@ function scoreInput(end, shot) {
   input.spellcheck = false;
   input.autocomplete = 'off';
   input.pattern = scorePattern.source;
-  input.title = '0 이상의 정수 또는 X를 입력하세요. 빈칸은 0점입니다.';
+  input.title = t('scoreHint');
+  input.dataset.end = end;
+  input.dataset.shot = shot;
   input.addEventListener('input', () => {
+    decorateScore(input);
     input.pattern = scorePattern.source;
     input.setCustomValidity('');
     if (input.validity.patternMismatch) input.setCustomValidity(input.title);
@@ -119,7 +131,7 @@ function scoreInput(end, shot) {
     showScoreWarning(input);
     input.focus();
   });
-  input.setAttribute('aria-label', end + '엔드 ' + shot + '발 점수');
+  input.setAttribute('aria-label', t('scoreLabel', {end, shot}));
   return input;
 }
 
@@ -131,7 +143,7 @@ function showScoreWarning(input) {
     + '-' + input.closest('tr').rowIndex;
   warning.setAttribute('role', 'alert');
   input.after(warning);
-  warning.textContent = '0 이상의 정수 또는 X를 입력하세요.';
+  warning.textContent = t('scoreWarning');
   input.setAttribute('aria-invalid', 'true');
   input.setAttribute('aria-describedby', warning.id);
 }
@@ -149,6 +161,7 @@ function renderCurrent(draft = []) {
   for (let i = 0; i < shots; i++) {
     const input = scoreInput(endIndex + 1, i + 1);
     input.value = scores[endIndex]?.[i] ?? draft[i] ?? '';
+    decorateScore(input);
     cell(row, 'td', '').append(input);
   }
   cell(row, 'td', '', 'sum');
@@ -157,6 +170,10 @@ function renderCurrent(draft = []) {
 
 function isX(point) {
   return point === 'X' || point === 'x';
+}
+
+function decorateScore(input) {
+  input.classList.toggle('is-x', isX(input.value));
 }
 
 function scaledTotal(points) {
@@ -193,14 +210,19 @@ function updateTotal() {
   const entered = scores[endIndex] ?? [...current.querySelectorAll('input')].map(input => input.value).filter(value => scorePattern.test(value));
   current.querySelector('.sum').textContent = sumScores(entered);
   const points = scores.slice(0, endIndex).flat().concat(entered);
+  byId('total-value').textContent = sumScores(points);
+  byId('total-value').title = sumScores(points);
+  byId('maximum-value').textContent = '/ ' + (ends * shots * 10);
   byId('average-value').textContent = averageScore(points);
-  byId('x-count').textContent = 'X : ' + points.filter(isX).length;
+  byId('average-value').title = averageScore(points);
+  byId('x-count').textContent = t('count', {n: points.filter(isX).length});
 }
 
 function historyInput(end, shot) {
   const input = scoreInput(end + 1, shot + 1);
   function resetToSaved() {
     input.value = scores[end][shot];
+    decorateScore(input);
     // An untouched score from an older game may contain a decimal.
     input.pattern = scorePattern.test(input.value) ? scorePattern.source : storedScorePattern.source;
     input.setCustomValidity('');
@@ -253,14 +275,11 @@ function updateHistoryTotals() {
 
 function renderHistory() {
   makeHeader(historyTable);
-  const totalColumn = historyTable.tHead.rows[0].cells.length;
-  if (ranking.checked) cell(historyTable.tHead.rows[0], 'th', '세트 계').scope = 'col';
-  byId('history-block').style.gridTemplateColumns = 'repeat(' + historyTable.tHead.rows[0].cells.length + ', minmax(0, 1fr))';
-  byId('shot-average').style.gridColumn = totalColumn - 1;
-  byId('x-count').style.gridColumn = totalColumn;
+  if (ranking.checked) cell(historyTable.tHead.rows[0], 'th', t('setTotal')).scope = 'col';
   const body = historyTable.createTBody();
   for (let end = 0; end < ends; end++) {
     const row = body.insertRow();
+    row.classList.toggle('current-end', activeGame && end === endIndex && scores.length < ends);
     const saved = scores[end];
     const heading = cell(row, 'th', end + 1);
     heading.scope = 'row';
@@ -269,7 +288,8 @@ function renderHistory() {
       button.type = 'button';
       button.className = 'edit-score';
       button.textContent = end + 1;
-      button.setAttribute('aria-label', (end + 1) + '엔드 점수 수정');
+      button.dataset.end = end + 1;
+      button.setAttribute('aria-label', t('editEnd', {end: end + 1}));
       button.addEventListener('click', () => row.querySelector('input').focus());
       heading.replaceChildren(button);
     }
@@ -283,14 +303,16 @@ function renderHistory() {
       const setCell = cell(row, 'td', '', 'set-total');
       setCell.rowSpan = endsPerSet;
       const label = document.createElement('small');
-      label.textContent = (end / endsPerSet + 1) + '세트';
+      label.className = 'set-label';
+      label.dataset.set = end / endsPerSet + 1;
+      label.textContent = t('set', {n: label.dataset.set});
       const count = document.createElement('small');
       count.className = 'set-x-count';
       setCell.append(label, document.createElement('span'), count);
     }
   }
   const foot = historyTable.createTFoot().insertRow();
-  cell(foot, 'th', '합계').scope = 'row';
+  cell(foot, 'th', t('footer')).scope = 'row';
   for (let i = 0; i <= shots; i++) cell(foot, 'th', '');
   if (ranking.checked) foot.lastElementChild.colSpan = 2;
   updateHistoryTotals();
@@ -298,9 +320,14 @@ function renderHistory() {
 
 function updateControls() {
   const paused = activeGame && resumedAt === null;
+  byId('game').dataset.screen = startedAt ? 'game' : 'start';
+  byId('game').dataset.mode = ranking.checked ? 'ranking' : String(shots);
+  document.querySelectorAll('.menu-modes button').forEach(button => {
+    button.setAttribute('aria-pressed', String(button.dataset.mode === byId('game').dataset.mode));
+  });
   start.disabled = activeGame;
   pause.disabled = !activeGame;
-  pause.textContent = paused ? 'RESUME' : 'PAUSE';
+  pause.textContent = t(paused ? 'resume' : 'pause');
   pause.classList.toggle('resume', paused);
   stop.disabled = !startedAt;
   window.idleSlides?.show(!startedAt);
@@ -308,6 +335,9 @@ function updateControls() {
   for (const field of historyTable.querySelectorAll('input, button')) field.disabled = paused;
   mode.disabled = activeGame;
   const canEnterScore = activeGame && !paused && scores.length < ends;
+  [...historyTable.tBodies[0]?.rows ?? []].forEach((row, index) => {
+    row.classList.toggle('current-end', activeGame && index === endIndex && scores.length < ends);
+  });
   confirmEnd.disabled = !canEnterScore;
   for (const input of current.querySelectorAll('input')) input.disabled = !canEnterScore;
   updateTotal();
@@ -325,7 +355,8 @@ async function showCamera() {
   if (cameraRequest || video.srcObject?.active) return;
   const request = Symbol();
   cameraRequest = request;
-  cameraStatus.textContent = '카메라 연결 중';
+  cameraMessage = 'cameraConnecting';
+  cameraStatus.textContent = t(cameraMessage);
   try {
     const stream = await navigator.mediaDevices.getUserMedia({
       video: { facingMode: { ideal: 'environment' } }, audio: false
@@ -335,11 +366,12 @@ async function showCamera() {
       return;
     }
     video.srcObject = stream;
+    cameraMessage = '';
     cameraStatus.textContent = '';
   } catch (error) {
     if (request !== cameraRequest) return;
-    cameraStatus.textContent = error.name === 'NotAllowedError'
-      ? '카메라 사용 권한이 필요합니다' : '카메라를 연결할 수 없습니다';
+    cameraMessage = error.name === 'NotAllowedError' ? 'cameraPermission' : 'cameraUnavailable';
+    cameraStatus.textContent = t(cameraMessage);
   } finally {
     if (cameraRequest === request) cameraRequest = null;
   }
@@ -360,6 +392,39 @@ function newBoard(begin) {
 mode.addEventListener('change', event => {
   shots = ranking.checked ? 6 : Number(event.target.value);
   newBoard(false);
+});
+
+document.querySelectorAll('.menu-modes button').forEach(button => {
+  button.addEventListener('click', () => {
+    if (activeGame) return;
+    const field = mode.querySelector('input[value="' + button.dataset.mode + '"]');
+    field.checked = true;
+    field.dispatchEvent(new Event('change', {bubbles: true}));
+  });
+});
+
+byId('menu-start').addEventListener('click', () => start.click());
+
+// Translate existing nodes in place so drafts, edits and focus survive a language change.
+window.addEventListener('languagechange', () => {
+  for (const table of [current, historyTable]) {
+    if (!table.tHead) continue;
+    table.tHead.rows[0].cells[0].textContent = t('end');
+    table.tHead.rows[0].cells[shots + 1].textContent = t(table === current ? 'total' : 'endTotal');
+  }
+  if (ranking.checked) historyTable.tHead.rows[0].cells[shots + 2].textContent = t('setTotal');
+  if (historyTable.tFoot) historyTable.tFoot.rows[0].cells[0].textContent = t('footer');
+  document.querySelectorAll('.point').forEach(input => {
+    input.title = t('scoreHint');
+    input.setAttribute('aria-label', t('scoreLabel', input.dataset));
+    if (input.validity.customError) input.setCustomValidity(input.title);
+  });
+  document.querySelectorAll('.edit-score').forEach(button => button.setAttribute('aria-label', t('editEnd', button.dataset)));
+  document.querySelectorAll('.set-label').forEach(label => label.textContent = t('set', {n: label.dataset.set}));
+  document.querySelectorAll('.score-warning').forEach(warning => warning.textContent = t('scoreWarning'));
+  cameraStatus.textContent = cameraMessage ? t(cameraMessage) : '';
+  if (byId('storage-status').textContent) byId('storage-status').textContent = t('storageWarning');
+  updateControls();
 });
 
 start.addEventListener('click', () => {
