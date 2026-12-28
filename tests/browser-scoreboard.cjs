@@ -21,10 +21,10 @@ const regular = [['5','X','7','8','8','6'], ['8','8','9','X','8','8'], ['6','7',
 const mini = regular.map(row => row.slice(0,3));
 const storageKey = 'robin-hood.previous-game.v1';
 const labels = {
-  ko: ['START', '지금 이 자리 광고주 모집', '점수표', '확인', '회'],
-  en: ['START', 'Advertise here', 'SCORECARD', 'CONFIRM', ''],
-  zh: ['开始', '广告位招租', '计分表', '确认', '次'],
-  ja: ['スタート', '広告募集中', 'スコア表', '確認', '回']
+  ko: ['지금 이 자리 광고주 모집', '점수표', '확인', '회'],
+  en: ['Advertise here', 'SCORECARD', 'CONFIRM', ''],
+  zh: ['广告位招租', '计分表', '确认', '次'],
+  ja: ['広告募集中', 'スコア表', '確認', '回']
 };
 let browser;
 let checks = 0;
@@ -116,10 +116,11 @@ let base;
     for (const language of ['ko','en','zh','ja']) {
       const {page, context} = await freshPage();
       await page.click('[data-language="'+language+'"]');
-      const [startLabel, ad, scorecard, confirm, countSuffix] = labels[language];
+      const [ad, scorecard, confirm, countSuffix] = labels[language];
       await checkStaffBar(page);
       await checkMenuModes(page);
-      check(await page.locator('#menu-start').textContent()===startLabel, language+' menu start');
+      check(await page.locator('#menu-start').textContent()==='START', language+' menu start');
+      check(await page.locator('.language-panel h2').textContent()==='언어 / Language', language+' menu language heading');
       check(await page.locator('#slides strong').textContent()===ad && await page.locator('#video').isHidden(), language+' idle ad without camera bleed');
       await snapshot(page, 'start-'+language);
       await checkPreview(page);
