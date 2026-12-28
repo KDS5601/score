@@ -22,7 +22,7 @@ let endIndex = 0;
 let activeGame = false;
 let cameraRequest = null;
 const storageKey = 'robin-hood.previous-game.v1';
-const scorePattern = /^(?:[0-9]+|[Xx])$/;
+const scorePattern = /^(?:0*(?:[0-9]|10)|[Xx])$/;
 const storedScorePattern = /^(?:[0-9]+|[0-9]*\.[0-9]+|[Xx])$/;
 const restore = byId('restore');
 let previousGame = readPreviousGame();
@@ -79,7 +79,7 @@ function persistPreviousGame() {
     localStorage.setItem(storageKey, JSON.stringify(previousGame));
     byId('storage-status').textContent = '';
   } catch {
-    byId('storage-status').textContent = t('storageWarning');
+    byId('storage-status').textContent = window.i18n.staffText('storageWarning');
   }
 }
 
@@ -116,12 +116,13 @@ function scoreInput(end, shot) {
   input.title = t('scoreHint');
   input.dataset.end = end;
   input.dataset.shot = shot;
-  input.addEventListener('input', () => {
-    decorateScore(input);
-    input.pattern = scorePattern.source;
-    input.setCustomValidity('');
-    if (input.validity.patternMismatch) input.setCustomValidity(input.title);
-    if (input.validity.valid) clearScoreWarning(input);
+  input.addEventListener('input', event => {
+    if (!event.isComposing) validateScore(input);
+  });
+  input.addEventListener('compositionend', () => validateScore(input));
+  input.addEventListener('keydown', event => {
+    // Deleting an already empty field after a rejected paste emits no input event.
+    if (!event.isComposing && !input.value && ['Backspace', 'Delete'].includes(event.key)) validateScore(input);
   });
   input.addEventListener('blur', () => {
     if (!input.validity.valid) showScoreWarning(input);
@@ -135,21 +136,29 @@ function scoreInput(end, shot) {
   return input;
 }
 
+function validateScore(input) {
+  // Convert only full-width digits and X, after the IME has finished composing.
+  const value = input.value.replace(/[０-９Ｘｘ]+/g, text => text.normalize('NFKC'));
+  const tooHigh = Number(value) > 10;
+  // Reject the entire edit, including a paste. Never truncate 100 to 10.
+  if (tooHigh) input.value = input.defaultValue;
+  else if (value !== input.value) input.value = value;
+  input.pattern = scorePattern.source;
+  decorateScore(input);
+  input.setCustomValidity(tooHigh || input.validity.patternMismatch ? input.title : '');
+  if (tooHigh) showScoreWarning(input);
+  if (input.validity.valid) {
+    input.defaultValue = input.value;
+    clearScoreWarning(input);
+  }
+}
+
 function showScoreWarning(input) {
-  if (input.getAttribute('aria-invalid') === 'true') return;
-  const warning = document.createElement('span');
-  warning.className = 'score-warning';
-  warning.id = input.closest('table').id + '-warning-' + input.parentElement.cellIndex
-    + '-' + input.closest('tr').rowIndex;
-  warning.setAttribute('role', 'alert');
-  input.after(warning);
-  warning.textContent = t('scoreWarning');
   input.setAttribute('aria-invalid', 'true');
-  input.setAttribute('aria-describedby', warning.id);
+  input.setAttribute('aria-describedby', input.closest('table').id + '-warning');
 }
 
 function clearScoreWarning(input) {
-  input.parentElement?.querySelector('.score-warning')?.remove();
   input.removeAttribute('aria-invalid');
   input.removeAttribute('aria-describedby');
 }
@@ -161,8 +170,9 @@ function renderCurrent(draft = []) {
   for (let i = 0; i < shots; i++) {
     const input = scoreInput(endIndex + 1, i + 1);
     input.value = scores[endIndex]?.[i] ?? draft[i] ?? '';
-    decorateScore(input);
     cell(row, 'td', '').append(input);
+    if (scores[endIndex]) decorateScore(input);
+    else validateScore(input);
   }
   cell(row, 'td', '', 'sum');
   updateControls();
@@ -222,6 +232,7 @@ function historyInput(end, shot) {
   const input = scoreInput(end + 1, shot + 1);
   function resetToSaved() {
     input.value = scores[end][shot];
+    input.defaultValue = input.value;
     decorateScore(input);
     // An untouched score from an older game may contain a decimal.
     input.pattern = scorePattern.test(input.value) ? scorePattern.source : storedScorePattern.source;
@@ -231,6 +242,7 @@ function historyInput(end, shot) {
   resetToSaved();
   input.addEventListener('focus', () => input.select());
   input.addEventListener('keydown', event => {
+    if (event.isComposing) return;
     if (event.key === 'Escape') {
       event.preventDefault();
       resetToSaved();
@@ -244,7 +256,7 @@ function historyInput(end, shot) {
   });
   input.addEventListener('blur', () => {
     if (!input.validity.valid) return;
-    if (input.value === '') input.value = '0';
+    if (input.value === '') input.value = input.defaultValue = '0';
     if (input.value === String(scores[end][shot])) return;
     scores[end][shot] = input.value;
     updateHistoryTotals();
@@ -327,7 +339,7 @@ function updateControls() {
   });
   start.disabled = activeGame;
   pause.disabled = !activeGame;
-  pause.textContent = t(paused ? 'resume' : 'pause');
+  pause.textContent = window.i18n.staffText(paused ? 'resume' : 'pause');
   pause.classList.toggle('resume', paused);
   stop.disabled = !startedAt;
   window.idleSlides?.show(!startedAt);
@@ -421,9 +433,7 @@ window.addEventListener('languagechange', () => {
   });
   document.querySelectorAll('.edit-score').forEach(button => button.setAttribute('aria-label', t('editEnd', button.dataset)));
   document.querySelectorAll('.set-label').forEach(label => label.textContent = t('set', {n: label.dataset.set}));
-  document.querySelectorAll('.score-warning').forEach(warning => warning.textContent = t('scoreWarning'));
   cameraStatus.textContent = cameraMessage ? t(cameraMessage) : '';
-  if (byId('storage-status').textContent) byId('storage-status').textContent = t('storageWarning');
   updateControls();
 });
 
@@ -478,6 +488,7 @@ restore.addEventListener('click', () => {
 });
 
 current.addEventListener('input', updateTotal);
+current.addEventListener('compositionend', updateTotal);
 current.addEventListener('keydown', event => {
   if (!event.target.matches('.point') || event.isComposing) return;
   const next = event.target.parentElement.nextElementSibling?.querySelector('input');

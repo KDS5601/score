@@ -6,10 +6,10 @@
   <meta name="theme-color" content="#071328">
   <title>ROBIN HOOD</title>
   <link rel="preload" href="assets/fonts/PretendardVariable.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="style.css?v=16">
-  <script src="i18n.js?v=16" defer></script>
-  <script src="slides.js?v=16" defer></script>
-  <script src="game.js?v=16" defer></script>
+  <link rel="stylesheet" href="style.css?v=17">
+  <script src="i18n.js?v=17" defer></script>
+  <script src="slides.js?v=17" defer></script>
+  <script src="game.js?v=17" defer></script>
 </head>
 <body>
   <main id="game" data-screen="start" data-mode="6" aria-label="ROBIN HOOD">
@@ -20,7 +20,7 @@
     </svg>
     <div class="board">
       <h1 class="sr-only">ROBIN HOOD</h1>
-      <header class="controls">
+      <header class="controls" lang="ko">
         <button type="button" id="restore" data-i18n="restore" disabled>직전 경기 불러오기</button>
         <div class="play-controls">
           <button type="button" id="start" data-i18n="start">START</button>
@@ -66,11 +66,13 @@
         <div class="score-area">
           <form id="end-form">
             <h2 class="section-title" data-i18n="current">현재 엔드</h2>
+            <span id="current-warning" class="score-warning" role="alert" data-i18n="scoreWarning"></span>
             <div class="table-frame current-frame"><table id="current" data-i18n-aria="current"></table></div>
             <button id="confirm" type="submit" data-i18n="confirm" disabled>확인</button>
           </form>
           <div id="history-block">
             <h2 class="section-title" data-i18n="scorecard">점수표</h2>
+            <span id="history-warning" class="score-warning" role="alert" data-i18n="scoreWarning"></span>
             <div class="table-frame history-frame"><table id="history" data-i18n-aria="scorecard"></table></div>
           </div>
         </div>
