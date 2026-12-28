@@ -6,6 +6,7 @@ window.idleSlides = (() => {
   const interval = 45_000;
   let timer;
   let generation = 0;
+  let cycling = false;
 
   async function loadOnce() {
     try {
@@ -54,9 +55,11 @@ window.idleSlides = (() => {
   }
 
   return {
-    show(idle) {
-      if (idle === !panel.hidden) return;
-      panel.hidden = !idle;
+    show(idle, previewCamera = false) {
+      // Previewing the camera leaves the current ad and its 45-second rotation intact.
+      panel.hidden = !idle || previewCamera;
+      if (cycling === idle) return;
+      cycling = idle;
       clearTimeout(timer);
       generation++;
       panel.querySelector('img')?.remove();

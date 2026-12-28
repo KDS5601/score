@@ -42,6 +42,10 @@ test('one folder request per page, even after rotation and STOP', async () => {
   ids = [];
   await page.advance();
   assert.equal(page.current(), 'image-file-2');
+  page.show(true, true);
+  page.show(true, false);
+  await new Promise(setImmediate);
+  assert.equal(page.current(), 'image-file-2');
   page.show(false);
   page.show(true);
   await new Promise(setImmediate);
