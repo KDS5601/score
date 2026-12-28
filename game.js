@@ -6,6 +6,7 @@ const endsPerSet = 3;
 const current = byId('current');
 const historyTable = byId('history');
 const cameraStatus = byId('camera-status');
+const cameraToggle = byId('camera-toggle');
 const video = byId('video');
 const start = byId('start');
 const pause = byId('pause');
@@ -21,6 +22,7 @@ let scores = [];
 let endIndex = 0;
 let activeGame = false;
 let cameraRequest = null;
+let previewCamera = false;
 const storageKey = 'robin-hood.previous-game.v1';
 const scorePattern = /^(?:0*(?:[0-9]|10)|[Xx])$/;
 const storedScorePattern = /^(?:[0-9]+|[0-9]*\.[0-9]+|[Xx])$/;
@@ -330,6 +332,20 @@ function renderHistory() {
   updateHistoryTotals();
 }
 
+function updateCameraPanel() {
+  if (activeGame) previewCamera = false;
+  cameraToggle.hidden = activeGame;
+  cameraToggle.setAttribute('aria-pressed', String(previewCamera));
+  window.idleSlides?.show(!activeGame, previewCamera);
+}
+
+cameraToggle.addEventListener('click', () => {
+  if (activeGame) return;
+  previewCamera = !previewCamera;
+  updateCameraPanel();
+  if (previewCamera) showCamera();
+});
+
 function updateControls() {
   const paused = activeGame && resumedAt === null;
   byId('game').dataset.screen = startedAt ? 'game' : 'start';
@@ -342,7 +358,7 @@ function updateControls() {
   pause.textContent = window.i18n.staffText(paused ? 'resume' : 'pause');
   pause.classList.toggle('resume', paused);
   stop.disabled = !startedAt;
-  window.idleSlides?.show(!startedAt);
+  updateCameraPanel();
   restore.disabled = paused || !previousGame || (activeGame && scores.length === ends);
   for (const field of historyTable.querySelectorAll('input, button')) field.disabled = paused;
   mode.disabled = activeGame;

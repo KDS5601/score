@@ -6,10 +6,10 @@
   <meta name="theme-color" content="#071328">
   <title>ROBIN HOOD</title>
   <link rel="preload" href="assets/fonts/PretendardVariable.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="style.css?v=17">
-  <script src="i18n.js?v=17" defer></script>
-  <script src="slides.js?v=17" defer></script>
-  <script src="game.js?v=17" defer></script>
+  <link rel="stylesheet" href="style.css?v=18">
+  <script src="i18n.js?v=18" defer></script>
+  <script src="slides.js?v=18" defer></script>
+  <script src="game.js?v=18" defer></script>
 </head>
 <body>
   <main id="game" data-screen="start" data-mode="6" aria-label="ROBIN HOOD">
@@ -39,9 +39,10 @@
         <video id="video" playsinline muted autoplay></video>
         <span id="camera-status" role="status"></span>
         <div id="slides" data-i18n-aria="advertisement" hidden><strong data-i18n="adPlaceholder">지금 이 자리 광고주 모집</strong></div>
+        <button type="button" id="camera-toggle" data-i18n-aria="cameraPreview" aria-controls="video slides" aria-pressed="false"></button>
       </section>
       <section class="start-panel" data-i18n-aria="menu">
-        <div class="menu-modes" role="group" data-i18n-aria="modeLabel">
+        <div class="menu-modes" lang="ko" role="group" data-i18n-aria="modeLabel">
           <button type="button" data-mode="3" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#icon-target"/></svg><span data-i18n="mini">미니</span></button>
           <button type="button" data-mode="6" aria-pressed="true"><svg class="icon" aria-hidden="true"><use href="#icon-target"/></svg><span data-i18n="regular">정규</span></button>
           <button type="button" data-mode="ranking" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#icon-trophy"/></svg><span data-i18n="rankingLong">랭킹</span></button>

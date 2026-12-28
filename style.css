@@ -60,12 +60,11 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .game-options :focus-visible + span { outline: 2px solid var(--accent); outline-offset: 3px; }
 .game-options:disabled label { cursor: default; }
 :lang(ja) thead th { font-size: 1.14cqw; }
-:lang(ja) .menu-modes button { font-size: 1.5cqw; }
 #storage-status { position: absolute; top: 100%; right: 0; z-index: 3; font-size: 1cqw; background: var(--surface); color: var(--accent); }
 #storage-status:empty { display: none; }
 .camera { position: relative; display: grid; place-items: center; overflow: hidden; min-width: 0; min-height: 0; background: url('assets/ui/camera-inner.svg') center / 98.62% 98.7% no-repeat, url('assets/ui/camera-outer.svg') center / 100% 100% no-repeat; }
 .camera::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: url('assets/ui/camera-corners.svg') center / 94.15% 94.3% no-repeat; }
-.camera video { display: block; min-width: 0; min-height: 0; width: 100%; height: 100%; object-fit: contain; clip-path: polygon(2% 0, 98% 0, 100% 2%, 100% 98%, 98% 100%, 2% 100%, 0 98%, 0 2%); }
+.camera video { display: block; min-width: 0; min-height: 0; width: 100%; height: 100%; object-fit: cover; object-position: center; clip-path: polygon(2% 0, 98% 0, 100% 2%, 100% 98%, 98% 100%, 2% 100%, 0 98%, 0 2%); }
 .camera:has(#camera-status:not(:empty)) video { visibility: hidden; }
 #camera-status { position: absolute; bottom: 1.5cqw; max-width: 90%; font-size: 1.1cqw; color: #a0b4c6; text-align: center; }
 #camera-status:empty { display: none; }
@@ -150,13 +149,13 @@ td:has(.point.is-x)::before { content: ''; position: absolute; width: 2.33cqw; h
 .quick-language { position: absolute; bottom: .35cqw; left: 3.5cqw; display: flex; align-items: center; gap: .35em; color: var(--secondary); font-size: .92cqw; }
 .quick-language select { border: 0; padding: .15em; color: inherit; background: var(--background); cursor: pointer; }
 [data-screen='start'] .score-panel, [data-screen='start'] .game-info, [data-screen='start'] #mode, [data-screen='start'] .quick-language, [data-screen='game'] .start-panel { display: none; }
-[data-screen='start'] .camera { background-image: url('assets/ui/camera-idle-inner.svg'), url('assets/ui/camera-idle-outer.svg'); }
-[data-screen='start'] .camera::after { display: none; }
+#camera-toggle { position: absolute; inset: 0; border: 0; padding: 0; background: transparent; outline-offset: -4px; }
+.camera:has(#slides:not([hidden])) { background-image: url('assets/ui/camera-idle-inner.svg'), url('assets/ui/camera-idle-outer.svg'); }
+.camera:has(#slides:not([hidden]))::after, .camera:has(#slides:not([hidden])) :is(#video, #camera-status) { display: none; }
 #slides:not([hidden]) { position: absolute; inset: 1%; display: grid; place-items: center; overflow: hidden; color: var(--secondary); font-size: 1.8cqw; text-align: center; clip-path: polygon(2% 0, 98% 0, 100% 2%, 100% 98%, 98% 100%, 2% 100%, 0 98%, 0 2%); }
 #slides strong { font-weight: 500; opacity: .7; }
 #slides img { position: absolute; width: 100%; height: 100%; object-fit: contain; background: var(--background); }
 #slides:has(img) strong { visibility: hidden; }
-[data-screen='start'] #camera-status, [data-screen='start'] #video { display: none; }
 @media (hover: hover) {
   .controls button:enabled:hover, #confirm:enabled:hover, #menu-start:hover { filter: brightness(1.2); }
   .game-options:not(:disabled) label:hover span, .menu-modes button:hover, .language-options button:hover { filter: brightness(1.15); }
@@ -195,7 +194,6 @@ td:has(.point.is-x)::before { content: ''; position: absolute; width: 2.33cqw; h
   .start-panel { height: 76cqw; }
   .menu-modes { top: 1cqw; left: 0; right: 0; gap: 2cqw; }
   .menu-modes button { height: 12cqw; font-size: 4cqw; gap: 1.7cqw; }
-  :lang(ja) .menu-modes button { font-size: 3.3cqw; }
   :lang(ja) thead th { font-size: 2.4cqw; }
   #menu-start { top: 20cqw; left: 1cqw; right: 1cqw; height: 20cqw; font-size: 10cqw; gap: 4cqw; }
   #menu-start::after { inset: -.3cqw -1.5cqw; }

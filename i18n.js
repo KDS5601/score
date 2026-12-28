@@ -12,7 +12,7 @@ window.i18n = (() => {
       scoreHint: '0~10의 정수 또는 X를 입력하세요. 빈칸은 0점입니다.', scoreWarning: '0~10의 정수 또는 X만 입력하세요.',
       cameraConnecting: '카메라 연결 중', cameraPermission: '카메라 사용 권한이 필요합니다', cameraUnavailable: '카메라를 연결할 수 없습니다',
       storageWarning: '브라우저 저장이 차단되어 이 탭에서만 불러올 수 있습니다.',
-      advertisement: '매장 광고', adPlaceholder: '지금 이 자리 광고주 모집'
+      cameraPreview: '과녁 카메라 미리보기', advertisement: '매장 광고', adPlaceholder: '지금 이 자리 광고주 모집'
     },
     en: {
       start: 'START', pause: 'PAUSE', resume: 'RESUME', stop: 'STOP', restore: 'LOAD LAST GAME',
@@ -24,7 +24,7 @@ window.i18n = (() => {
       scoreHint: 'Enter an integer from 0 to 10 or X. A blank counts as 0.', scoreWarning: 'Enter a whole number from 0 to 10 or X.',
       cameraConnecting: 'Connecting camera', cameraPermission: 'Camera permission is required', cameraUnavailable: 'Unable to connect the camera',
       storageWarning: 'Browser storage is blocked. This game can only be restored in this tab.',
-      advertisement: 'Store advertisement', adPlaceholder: 'Advertise here'
+      cameraPreview: 'Preview target camera', advertisement: 'Store advertisement', adPlaceholder: 'Advertise here'
     },
     zh: {
       start: '开始', pause: '暂停', resume: '继续', stop: '结束', restore: '载入上一场',
@@ -36,7 +36,7 @@ window.i18n = (() => {
       scoreHint: '请输入 0 到 10 的整数或 X。空白按 0 分计算。', scoreWarning: '请输入 0 到 10 的整数或 X。',
       cameraConnecting: '正在连接摄像头', cameraPermission: '需要摄像头使用权限', cameraUnavailable: '无法连接摄像头',
       storageWarning: '浏览器存储被禁用，仅可在此标签页恢复比赛。',
-      advertisement: '店内广告', adPlaceholder: '广告位招租'
+      cameraPreview: '预览靶面摄像头', advertisement: '店内广告', adPlaceholder: '广告位招租'
     },
     ja: {
       start: 'スタート', pause: '一時停止', resume: '再開', stop: '終了', restore: '前回の記録を読込',
@@ -48,7 +48,7 @@ window.i18n = (() => {
       scoreHint: '0～10の整数またはXを入力してください。空欄は0点です。', scoreWarning: '0～10の整数またはXを入力してください。',
       cameraConnecting: 'カメラに接続中', cameraPermission: 'カメラの使用許可が必要です', cameraUnavailable: 'カメラに接続できません',
       storageWarning: 'ブラウザの保存が無効です。このタブ内でのみ復元できます。',
-      advertisement: '店内広告', adPlaceholder: '広告募集中'
+      cameraPreview: '的のカメラをプレビュー', advertisement: '店内広告', adPlaceholder: '広告募集中'
     }
   };
   let locale = 'ko';
@@ -62,9 +62,9 @@ window.i18n = (() => {
       .replace(/\{(\w+)\}/g, (_, name) => values[name] ?? '');
   }
 
-  // Staff operate the top bar in the default language throughout every game.
+  // Keep the staff controls and the start screen's mode names in Korean.
   const staffText = key => messages.ko[key];
-  const label = (element, key) => element.closest('.controls') ? staffText(key) : t(key);
+  const label = (element, key) => element.closest('.controls, .menu-modes') ? staffText(key) : t(key);
 
   function apply() {
     document.documentElement.lang = locale === 'zh' ? 'zh-Hans' : locale;

@@ -21,16 +21,41 @@ const regular = [['5','X','7','8','8','6'], ['8','8','9','X','8','8'], ['6','7',
 const mini = regular.map(row => row.slice(0,3));
 const storageKey = 'robin-hood.previous-game.v1';
 const labels = {
-  ko: ['정규', 'START', '지금 이 자리 광고주 모집', '점수표', '확인', '회'],
-  en: ['REGULAR', 'START', 'Advertise here', 'SCORECARD', 'CONFIRM', ''],
-  zh: ['标准', '开始', '广告位招租', '计分表', '确认', '次'],
-  ja: ['通常', 'スタート', '広告募集中', 'スコア表', '確認', '回']
+  ko: ['START', '지금 이 자리 광고주 모집', '점수표', '확인', '회'],
+  en: ['START', 'Advertise here', 'SCORECARD', 'CONFIRM', ''],
+  zh: ['开始', '广告位招租', '计分表', '确认', '次'],
+  ja: ['スタート', '広告募集中', 'スコア表', '確認', '回']
 };
 let browser;
 let checks = 0;
 const errors = [];
 const failedAssets = [];
 function check(condition, message) { assert.ok(condition, message); checks++; }
+async function checkMenuModes(page) {
+  const menu = page.locator('.menu-modes');
+  check(await menu.getAttribute('lang')==='ko', 'mode names marked as Korean');
+  assert.deepEqual(await menu.locator('button').allTextContents(), ['미니','정규','랭킹']);
+  checks++;
+}
+async function checkCamera(page) {
+  await page.waitForFunction(() => document.querySelector('#video').readyState >= 2);
+  check(await page.locator('#video').evaluate(video => {
+    const style = getComputedStyle(video);
+    const frame = video.closest('.camera').getBoundingClientRect();
+    const box = video.getBoundingClientRect();
+    return box.width>0 && style.visibility==='visible' && style.objectFit==='cover' && style.objectPosition==='50% 50%'
+      && ['top','right','bottom','left'].every(edge => Math.abs(box[edge]-frame[edge])<1);
+  }), 'playing video fills the frame and stays centered');
+}
+async function checkPreview(page) {
+  const toggle = page.locator('#camera-toggle');
+  await page.locator('.camera').click();
+  await checkCamera(page);
+  check(await toggle.getAttribute('aria-pressed')==='true' && await page.locator('#slides').isHidden(), 'idle click shows camera');
+  check(await page.locator('#menu-start').isVisible() && await page.locator('#stop').isDisabled(), 'preview does not start a game');
+  await page.locator('.camera').click();
+  check(await toggle.getAttribute('aria-pressed')==='false' && await page.locator('#slides').isVisible() && await page.locator('#video').isHidden(), 'second click shows ads');
+}
 async function checkStaffBar(page, paused=false) {
   const staff = await page.locator('.controls').evaluate(header => [
     header.lang, header.querySelector('#mode').getAttribute('aria-label'),
@@ -91,17 +116,20 @@ let base;
     for (const language of ['ko','en','zh','ja']) {
       const {page, context} = await freshPage();
       await page.click('[data-language="'+language+'"]');
-      const [regularLabel, startLabel, ad, scorecard, confirm, countSuffix] = labels[language];
+      const [startLabel, ad, scorecard, confirm, countSuffix] = labels[language];
       await checkStaffBar(page);
-      check(await page.locator('.menu-modes [data-mode="6"] span').textContent()===regularLabel, language+' menu mode');
+      await checkMenuModes(page);
       check(await page.locator('#menu-start').textContent()===startLabel, language+' menu start');
       check(await page.locator('#slides strong').textContent()===ad && await page.locator('#video').isHidden(), language+' idle ad without camera bleed');
       await snapshot(page, 'start-'+language);
+      await checkPreview(page);
       for (const mode of ['3','6','ranking']) {
         await page.click('.menu-modes [data-mode="'+mode+'"]');
         await page.click('#menu-start');
         const rows = mode === '3' ? mini : regular;
         await checkStaffBar(page);
+        await checkCamera(page);
+        check(await page.locator('#camera-toggle').isHidden(), 'no ad toggle during a game');
         check(await page.locator('#confirm').textContent()===confirm && await page.locator('#history').getAttribute('aria-label')===scorecard, language+' customer scorecard');
         check(await page.locator('#video').isVisible() && await page.locator('#slides').isHidden(), 'game camera replaces idle ad');
         check(await page.locator('#current input').count() === rows[0].length, language+' '+mode+' shot count');
@@ -156,11 +184,19 @@ let base;
       await page.reload();
       await page.waitForSelector('#menu-start');
       check(await page.locator('html').getAttribute('lang')===(language==='zh'?'zh-Hans':language),'language preference persists');
+      await checkMenuModes(page);
       await context.close();
     }
 
     const {page, context} = await freshPage();
+    await page.locator('#camera-toggle').press('Space');
+    await page.click('[data-language="zh"]');
+    await page.click('.menu-modes [data-mode="6"]');
+    await checkCamera(page);
+    check(await page.locator('#camera-toggle').getAttribute('aria-label')==='预览靶面摄像头', 'preview control follows customer language');
     await page.click('#menu-start');
+    await page.locator('.camera').click();
+    check(await page.locator('#slides').isHidden(), 'clicking the game camera cannot open ads');
     await submitEnd(page, regular[0]);
     await fillEnd(page, ['8','x','','','','']);
     // Language changes preserve the actual input nodes, including selection/focus.
@@ -176,6 +212,8 @@ let base;
     check(await page.locator('#confirm').textContent()==='CONFIRM', 'customer language switches while paused');
     await page.click('#pause');
     await page.click('#stop');
+    await checkMenuModes(page);
+    check(await page.locator('#slides').isVisible(), 'STOP returns to ads after a camera preview');
     await page.reload();
     await page.waitForSelector('#restore:enabled');
     await page.click('#restore');
@@ -246,9 +284,12 @@ let base;
     for (const language of ['ko','en','zh','ja']) {
       const {page,context}=await freshPage({width:390,height:844});
       await page.click('[data-language="'+language+'"]');
+      await checkMenuModes(page);
       await snapshot(page,'mobile-start-'+language);
+      await checkPreview(page);
       await page.click('.menu-modes [data-mode="ranking"]');
       await page.click('#menu-start');
+      await checkCamera(page);
       await submitEnd(page,regular[0]);
       check(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'mobile has no horizontal overflow');
       check(await page.locator('#history thead th').count()===9,'mobile ranking keeps all columns');
