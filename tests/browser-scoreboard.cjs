@@ -20,11 +20,35 @@ const server = http.createServer((req, res) => {
 const regular = [['5','X','7','8','8','6'], ['8','8','9','X','8','8'], ['6','7','7','7','8','8'], ['7','7','9','9','9','X'], ['9','9','9','10','10','10'], ['8','8','9','10','10','10']];
 const mini = regular.map(row => row.slice(0,3));
 const storageKey = 'robin-hood.previous-game.v1';
+const labels = {
+  ko: ['정규', 'START', '지금 이 자리 광고주 모집', '점수표', '확인', '회'],
+  en: ['REGULAR', 'START', 'Advertise here', 'SCORECARD', 'CONFIRM', ''],
+  zh: ['标准', '开始', '广告位招租', '计分表', '确认', '次'],
+  ja: ['通常', 'スタート', '広告募集中', 'スコア表', '確認', '回']
+};
 let browser;
 let checks = 0;
 const errors = [];
 const failedAssets = [];
 function check(condition, message) { assert.ok(condition, message); checks++; }
+async function checkStaffBar(page, paused=false) {
+  const staff = await page.locator('.controls').evaluate(header => [
+    header.lang, header.querySelector('#mode').getAttribute('aria-label'),
+    ...Array.from(header.querySelectorAll('button, [data-i18n="elapsed"], #mode span'), e => e.textContent)
+  ]);
+  assert.deepEqual(staff, ['ko','경기 방식','직전 경기 불러오기','START',paused?'RESUME':'PAUSE','STOP','경과 시간','미니','정규','랭킹']);
+  checks++;
+}
+async function checkWarning(page, table) {
+  const warning = page.locator('#'+table+'-warning');
+  check(await warning.isVisible(), table+' warning visible');
+  check(await warning.evaluate(el => {
+    const box = el.getBoundingClientRect();
+    const frame = el.nextElementSibling.getBoundingClientRect();
+    return box.bottom <= frame.top && box.left >= frame.left && box.right <= frame.right+1
+      && el.textContent.includes('10') && el.textContent.includes('X');
+  }), table+' warning fits above the table and explains the score limit');
+}
 async function shotValues(page) { return page.locator('#current input').evaluateAll(fields => fields.map(field => field.value)); }
 async function fillEnd(page, row) {
   for (let i=0; i<row.length; i++) await page.locator('#current input').nth(i).fill(row[i]);
@@ -37,9 +61,9 @@ async function snapshot(page, name) {
   if (!process.env.SCORE_SCREENSHOTS) return;
   fs.mkdirSync(process.env.SCORE_SCREENSHOTS, {recursive:true});
   // Hide the synthetic camera test pattern for readable design review images.
-  await page.addStyleTag({content:'#video {visibility:hidden !important} #camera-status {visibility:hidden}'});
   await page.waitForTimeout(120);
-  await page.screenshot({path:path.join(process.env.SCORE_SCREENSHOTS, name+'.png'), fullPage:true});
+  await page.screenshot({path:path.join(process.env.SCORE_SCREENSHOTS, name+'.png'), fullPage:true,
+    style:'#video {visibility:hidden !important} #camera-status {visibility:hidden}'});
 }
 async function freshPage(viewport={width:1287,height:724}) {
   const context = await browser.newContext({viewport});
@@ -67,11 +91,19 @@ let base;
     for (const language of ['ko','en','zh','ja']) {
       const {page, context} = await freshPage();
       await page.click('[data-language="'+language+'"]');
+      const [regularLabel, startLabel, ad, scorecard, confirm, countSuffix] = labels[language];
+      await checkStaffBar(page);
+      check(await page.locator('.menu-modes [data-mode="6"] span').textContent()===regularLabel, language+' menu mode');
+      check(await page.locator('#menu-start').textContent()===startLabel, language+' menu start');
+      check(await page.locator('#slides strong').textContent()===ad && await page.locator('#video').isHidden(), language+' idle ad without camera bleed');
       await snapshot(page, 'start-'+language);
       for (const mode of ['3','6','ranking']) {
         await page.click('.menu-modes [data-mode="'+mode+'"]');
         await page.click('#menu-start');
         const rows = mode === '3' ? mini : regular;
+        await checkStaffBar(page);
+        check(await page.locator('#confirm').textContent()===confirm && await page.locator('#history').getAttribute('aria-label')===scorecard, language+' customer scorecard');
+        check(await page.locator('#video').isVisible() && await page.locator('#slides').isHidden(), 'game camera replaces idle ad');
         check(await page.locator('#current input').count() === rows[0].length, language+' '+mode+' shot count');
         check(await page.locator('#mode input:checked + span').evaluate(element=>getComputedStyle(element).backgroundImage.includes('mode-active.svg')), 'selected mode uses active color');
         for (let end=0; end<6; end++) {
@@ -79,7 +111,8 @@ let base;
           const expected = rows[end].reduce((sum, score) => sum+(score==='X'?10:Number(score)),0);
           check(await page.locator('#current .sum').textContent() === String(expected), 'live end total');
           if (end===0) {
-            check(await page.locator('#current .is-x').count() === (mode==='3'||mode==='6'||mode==='ranking'?1:0), 'X is highlighted in current input');
+            check(await page.locator('#current .is-x').count()===1, 'X is highlighted in current input');
+            check(await page.locator('.summary #x-count').textContent()==='1'+countSuffix, 'live X count in summary');
             await snapshot(page, 'playing-'+mode+'-'+language);
           }
           await page.locator('#current input').last().press('Tab');
@@ -90,6 +123,7 @@ let base;
         check(await page.locator('#total-value').textContent() === expectedTotal, 'summary total');
         check(await page.locator('#history tfoot th').last().textContent() === expectedTotal, 'footer total');
         check(await page.locator('#average-value').textContent() === (mode==='3'?'7.89':'8.36'), 'average');
+        check(await page.locator('.summary #x-count').textContent()===(mode==='3'?'1':'3')+countSuffix, 'ordinary tens excluded from X count');
         check(await page.locator('#current input:enabled').count() === 0, 'completed entry locks');
         check(await page.locator('#pause').isEnabled(), 'completed clock can pause');
         if (mode==='ranking') {
@@ -107,12 +141,14 @@ let base;
         check(Math.max(...geometry.currentWidths.slice(1))-Math.min(...geometry.currentWidths.slice(1))<1,'remaining current columns have equal widths');
         await snapshot(page, 'completed-'+mode+'-'+language);
         await page.click('#pause');
+        await checkStaffBar(page, true);
         const elapsed=await page.locator('#elapsed').textContent();
         await page.waitForTimeout(1100);
         check(await page.locator('#elapsed').textContent()===elapsed,'paused clock freezes');
         await page.click('#pause');
         await page.click('#stop');
         check(await page.locator('#game').getAttribute('data-screen')==='start','STOP returns to menu');
+        check(await page.locator('#video').isHidden() && await page.locator('#slides').isVisible(), 'STOP restores idle ad');
         await page.click('#restore');
         check(await page.locator('#total-value').textContent()===expectedTotal,'complete game restores');
         await page.click('#stop');
@@ -136,7 +172,8 @@ let base;
     check(await page.locator('#current input:enabled').count()===0,'pause disables draft entry');
     check(await page.locator('#history input:enabled').count()===0,'pause disables record edits');
     await page.selectOption('#quick-language','en');
-    check(await page.locator('#pause').textContent()==='RESUME','paused label is translated');
+    await checkStaffBar(page, true);
+    check(await page.locator('#confirm').textContent()==='CONFIRM', 'customer language switches while paused');
     await page.click('#pause');
     await page.click('#stop');
     await page.reload();
@@ -148,10 +185,23 @@ let base;
     await page.click('#confirm');
     check(await page.locator('#current input[aria-invalid="true"]').count()===1,'invalid score is blocked');
     check(await page.locator('#current tbody th').textContent()==='2','invalid score does not advance');
-    await page.locator('#current input').first().fill('9007199254740993');
+    const first = page.locator('#current input').first();
+    await first.fill('8');
+    await first.fill('9007199254740993');
+    check(await first.inputValue()==='8', 'oversized paste rejected without changing previous score');
+    await checkWarning(page, 'current');
+    await page.click('#confirm');
+    check(await page.locator('#current tbody th').textContent()==='2', 'rejected score cannot advance');
     await page.locator('#current input').nth(1).fill('7');
-    check(await page.locator('#current .sum').textContent()==='9007199254741000','large integer precision');
-    await page.locator('#current input').first().fill('8');
+    check(await page.locator('#current .sum').textContent()==='15', 'rejected score excluded from total');
+    await first.fill('8');
+    const saved = page.locator('#history input').first();
+    await saved.fill('11');
+    await saved.press('Enter');
+    check(await saved.inputValue()==='5' && await page.locator('#history tbody .sum').first().textContent()==='44', 'history rejects values above 10');
+    await checkWarning(page, 'history');
+    await saved.press('Escape');
+    check(await page.locator('#history-warning').isHidden(), 'Escape clears history warning');
     await page.locator('#history input').first().fill('9');
     await page.locator('#history input').first().press('Enter');
     check(await page.locator('#history tbody .sum').first().textContent()==='48','history edit updates end total');
@@ -167,6 +217,29 @@ let base;
     await page.click('#restore');
     check(await page.locator('#total-value').textContent()==='10.3','legacy decimal record restores exactly');
     check(await page.locator('#average-value').textContent()==='3.43','legacy decimal average');
+    await page.click('#stop');
+
+    // Reject a bad last shot before Tab can confirm it, including after a language change.
+    await page.click('.menu-modes [data-mode="ranking"]');
+    await page.click('#start');
+    await fillEnd(page, ['１０','Ｘ','x','0','']);
+    const last = page.locator('#current input').last();
+    await last.pressSequentially('11');
+    check(await last.inputValue()==='1' && await last.getAttribute('aria-invalid')==='true', 'second digit above 10 is refused');
+    await page.selectOption('#quick-language','ja');
+    await checkStaffBar(page);
+    check(await page.locator('#current-warning').textContent()==='0～10の整数またはXを入力してください。', 'live warning changes language');
+    await last.press('Tab');
+    check(await page.locator('#history input').count()===0, 'Tab cannot confirm a rejected last shot');
+    await last.fill('１０');
+    check(await page.locator('#current-warning').isHidden(), 'valid correction clears warning');
+    await last.press('Tab');
+    check(await page.locator('#total-value').textContent()==='40' && await page.locator('#average-value').textContent()==='6.67', 'full-width scores, zero and blank count correctly');
+    check(await page.locator('#x-count').textContent()==='2回' && await page.locator('.set-x-count').first().textContent()==='X : 2', 'X and x count in both summaries');
+    await saved.fill('X');
+    await saved.press('Enter');
+    check(await page.locator('#total-value').textContent()==='40' && await page.locator('#x-count').textContent()==='3回', 'changing 10 to X only increments X count');
+    check(await page.locator('.set-x-count').first().textContent()==='X : 3', 'ranking set X count follows the edit');
     await context.close();
 
     // Portrait layout and localized headings retain all columns and controls.
@@ -181,6 +254,8 @@ let base;
       check(await page.locator('#history thead th').count()===9,'mobile ranking keeps all columns');
       check(await page.locator('#history tfoot th').first().evaluate(element=>element.scrollHeight<=element.clientHeight), 'mobile total label fits');
       await snapshot(page,'mobile-ranking-'+language);
+      await page.locator('#current input').first().fill('11');
+      await checkWarning(page, 'current');
       await context.close();
     }
     check(errors.length===0,'no page errors: '+errors.join('; '));

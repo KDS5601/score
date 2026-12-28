@@ -59,15 +59,13 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .game-options input:checked + span { color: var(--background); background-image: url('assets/ui/mode-active.svg'); }
 .game-options :focus-visible + span { outline: 2px solid var(--accent); outline-offset: 3px; }
 .game-options:disabled label { cursor: default; }
-:lang(en) .game-options span { font-size: 1.03cqw; }
 :lang(ja) thead th { font-size: 1.14cqw; }
 :lang(ja) .menu-modes button { font-size: 1.5cqw; }
-:lang(ja) .controls button { font-size: 1.25cqw; }
 #storage-status { position: absolute; top: 100%; right: 0; z-index: 3; font-size: 1cqw; background: var(--surface); color: var(--accent); }
 #storage-status:empty { display: none; }
 .camera { position: relative; display: grid; place-items: center; overflow: hidden; min-width: 0; min-height: 0; background: url('assets/ui/camera-inner.svg') center / 98.62% 98.7% no-repeat, url('assets/ui/camera-outer.svg') center / 100% 100% no-repeat; }
 .camera::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: url('assets/ui/camera-corners.svg') center / 94.15% 94.3% no-repeat; }
-.camera video { display: block; width: 100%; height: 100%; object-fit: contain; clip-path: polygon(2% 0, 98% 0, 100% 2%, 100% 98%, 98% 100%, 2% 100%, 0 98%, 0 2%); }
+.camera video { display: block; min-width: 0; min-height: 0; width: 100%; height: 100%; object-fit: contain; clip-path: polygon(2% 0, 98% 0, 100% 2%, 100% 98%, 98% 100%, 2% 100%, 0 98%, 0 2%); }
 .camera:has(#camera-status:not(:empty)) video { visibility: hidden; }
 #camera-status { position: absolute; bottom: 1.5cqw; max-width: 90%; font-size: 1.1cqw; color: #a0b4c6; text-align: center; }
 #camera-status:empty { display: none; }
@@ -132,8 +130,10 @@ td:has(.point.is-x)::before { content: ''; position: absolute; width: 2.33cqw; h
 .point.is-x { color: var(--x-text); }
 .point.is-x:focus { background: transparent; }
 .point[aria-invalid='true'] { outline: 2px solid #fa879b; outline-offset: -2px; }
-.score-warning { position: absolute; z-index: 5; bottom: 100%; left: 0; width: max-content; max-width: 14em; padding: .35em .6em; background: #85233e; color: white; font-size: max(12px, .72em); line-height: 1.4; pointer-events: none; }
-td:nth-child(n+4) .score-warning { left: auto; right: 0; }
+/* Share a single warning in each title row, outside the clipped table frame. */
+#end-form, #history-block { position: relative; }
+.score-warning { display: none; position: absolute; grid-area: 1 / 1 / 2 / 2; bottom: 1px; right: 0; max-width: 68%; padding: .2em .5em; background: #85233e; color: white; font-size: max(11px, 1.08cqw); line-height: 1.3; pointer-events: none; }
+:is(#end-form, #history-block):has(.point[aria-invalid='true']) .score-warning { display: block; }
 .start-panel { position: relative; min-width: 0; }
 .menu-modes { position: absolute; top: 7.615cqw; left: 2.952cqw; right: 2.253cqw; display: flex; gap: 1.243cqw; }
 .menu-modes button { flex: 1; min-width: 0; height: 4.506cqw; padding: 0; border: 0; background: transparent url('assets/ui/menu-mode.svg') center / 100% 100% no-repeat; font-size: 1.787cqw; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: .9cqw; }
@@ -156,7 +156,7 @@ td:nth-child(n+4) .score-warning { left: auto; right: 0; }
 #slides strong { font-weight: 500; opacity: .7; }
 #slides img { position: absolute; width: 100%; height: 100%; object-fit: contain; background: var(--background); }
 #slides:has(img) strong { visibility: hidden; }
-[data-screen='start'] #camera-status { display: none; }
+[data-screen='start'] #camera-status, [data-screen='start'] #video { display: none; }
 @media (hover: hover) {
   .controls button:enabled:hover, #confirm:enabled:hover, #menu-start:hover { filter: brightness(1.2); }
   .game-options:not(:disabled) label:hover span, .menu-modes button:hover, .language-options button:hover { filter: brightness(1.15); }
@@ -167,8 +167,6 @@ td:nth-child(n+4) .score-warning { left: auto; right: 0; }
   .board { aspect-ratio: auto; min-height: 100svh; padding: 4cqw 4cqw 9cqw; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 45cqw auto; gap: 4cqw; }
   .controls { grid-template-columns: 30cqw 1fr; gap: 2cqw; }
   .controls button, .game-options span { height: 8cqw; font-size: 2.8cqw; }
-  :lang(ja) .controls button { font-size: 2.45cqw; }
-  :lang(en) .game-options span { font-size: 2.2cqw; }
   .game-info { grid-column: 1; grid-row: 2; padding: 0; text-align: left; font-size: 3cqw; }
   .game-options { grid-column: 2; grid-row: 2; gap: 1cqw; }
   #camera-status { font-size: 2.8cqw; bottom: 3cqw; }
