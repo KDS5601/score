@@ -9,9 +9,10 @@
   <link rel="stylesheet" href="style.css?v=21">
   <script src="i18n.js?v=21" defer></script>
   <script src="slides.js?v=21" defer></script>
-  <link rel="stylesheet" href="custom.css?v=21">
-  <script src="custom.js?v=21" defer></script>
-  <script src="game.js?v=21" defer></script>
+  <link rel="stylesheet" href="custom.css?v=22">
+  <script src="game-library.js?v=22" defer></script>
+  <script src="custom.js?v=22" defer></script>
+  <script src="game.js?v=22" defer></script>
 </head>
 <body>
   <main id="game" data-screen="start" data-mode="6" aria-label="ROBIN HOOD">
@@ -33,7 +34,11 @@
           <div><strong id="timer-label"></strong><small id="timer-note"></small></div>
           <b id="remaining"></b><small id="duration-label"></small>
         </div>
-        <div class="game-info"><span data-i18n="elapsed">경과 시간</span> <b id="elapsed">00:00:00</b><span class="sr-only"><span data-i18n="started">시작 시각</span> <b id="started">--:--:--</b></span></div>
+        <div class="game-info">
+          <strong id="custom-title" dir="auto"></strong>
+          <span data-i18n="elapsed">경과 시간</span> <b id="elapsed">00:00:00</b>
+          <span class="sr-only"><span data-i18n="started">시작 시각</span> <b id="started">--:--:--</b></span>
+        </div>
         <fieldset id="mode" class="game-options" data-i18n-aria="modeLabel">
           <label><input type="radio" name="mode" value="3"><span data-i18n="mini">미니</span></label>
           <label><input type="radio" name="mode" value="6" checked><span data-i18n="regular">정규</span></label>
@@ -73,16 +78,16 @@
             <div><strong>사용자 지정</strong><small>설정 후 바로 시작하거나 게임으로 등록</small></div>
             <button class="cut primary" id="custom-new">설정하기</button>
           </div>
-          <h3>저장된 게임</h3>
+          <h3>저장된 게임 <small id="sync-status" role="status"></small></h3>
           <div id="saved-games"></div>
         </div>
         <form id="custom-settings" hidden>
           <div class="panel-title"><h2 id="settings-title">게임 설정</h2><button type="button" class="plain" id="to-list">게임 목록으로</button></div>
-          <div id="editing-note">편집 중 · 변경 후 저장하기를 눌러주세요</div>
-          <label class="name-row"><span id="name-label">게임 이름</span><input id="game-name" class="cut" placeholder="게임 이름을 입력하세요" autocomplete="off"></label>
-          <label class="description-row">게임 설명<input id="game-description" class="cut" autocomplete="off"></label>
+          <div id="editing-note">저장하면 게임 이름과 설정이 모든 사용자에게 공개됩니다.</div>
+          <label class="name-row"><span id="name-label">게임 이름</span><input id="game-name" maxlength="128" class="cut" placeholder="게임 이름을 입력하세요" autocomplete="off"></label>
+          <label class="description-row">게임 설명<input id="game-description" maxlength="512" class="cut" autocomplete="off"></label>
           <div class="end-row">
-            <div>엔드 설정 <small>6발 = 1엔드</small></div>
+            <label>엔드당 발수 <select id="custom-shots"></select></label>
             <button class="cut" type="button" id="less" aria-label="엔드 줄이기">−</button>
             <output class="cut" id="custom-ends"></output>
             <button class="cut" type="button" id="more" aria-label="엔드 늘리기">+</button>

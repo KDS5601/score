@@ -90,6 +90,21 @@ async function snapshot(page, name) {
   await page.screenshot({path:path.join(process.env.SCORE_SCREENSHOTS, name+'.png'), fullPage:true,
     style:'#video {visibility:hidden !important} #camera-status {visibility:hidden}'});
 }
+// Keep test registrations off the live scoreboard, even when testing from a local server.
+const presets = new Map();
+let revision = 0;
+async function syncGames(route) {
+  const {op, game, revision:seen} = route.request().postDataJSON();
+  const headers = {'Access-Control-Allow-Origin':'*'};
+  if (op === 'save') {
+    assert.equal(game.version, presets.get(game.id)?.version ?? 0);
+    assert.ok(!('scores' in game));
+    presets.set(game.id, {...game, version:++revision});
+  } else if (seen === revision) {
+    return route.fulfill({status:204,headers});
+  }
+  return route.fulfill({headers,json:{revision,games:[...presets.values()]}});
+}
 async function freshPage(viewport={width:1287,height:724}) {
   const context = await browser.newContext({viewport});
   const page = await context.newPage();
@@ -98,6 +113,7 @@ async function freshPage(viewport={width:1287,height:724}) {
     if (response.url().startsWith(base) && response.status() >= 400) failedAssets.push(response.url());
   });
   await page.route('**/slides.json?*', route => route.fulfill({json:[]}));
+  await page.route('**/api/sync', syncGames);
   await page.goto(base + '/');
   await page.waitForSelector('#menu-start');
   await page.evaluate(() => document.fonts.ready);
@@ -117,35 +133,74 @@ let base;
       await checkMenuModes(page);
       page.setDefaultTimeout(4000);
       const menu = '.menu-modes [data-mode="custom"]';
-      await page.click(menu);
+      const title = page.locator('#custom-title');
+      const options = ['10점 초과 입력', '소수점 입력'];
+      const legacy = {name:'기존 연습', description:'종전 설정', ends:5, scope:'none',
+        seconds:180, high:false, decimal:false};
+      const seedLegacy = async target => {
+        await target.evaluate(game => localStorage.setItem('robin-hood.custom-games.v1', JSON.stringify([game])), legacy);
+        await target.reload();
+        await target.click(menu);
+        await target.getByText('공용 목록 · 자동 동기화').waitFor({timeout:4000});
+        assert.equal(await target.getByText(legacy.name, {exact:true}).count(), 1);
+        assert.equal(await target.evaluate(() => localStorage.getItem('robin-hood.custom-games.v1')), '[]');
+      };
+      await seedLegacy(page);
+      assert.equal(presets.size, 1);
+      assert.equal([...presets.values()][0].shots, 6);
       await snapshot(page, 'custom-list');
       await page.click('#custom-new');
+      assert.equal(await page.inputValue('#custom-shots'), '6');
+      assert.deepEqual(await page.locator('#custom-shots option').allTextContents(),
+        ['1발','2발','3발','4발','5발','6발','7발','8발']);
       await page.click('#extras summary');
-      assert.equal(await page.locator('#extras input').count(), 2);
+      assert.deepEqual(await page.locator('#extras label').allTextContents(), options);
       await snapshot(page, 'custom-options');
       await page.click('#extras summary');
       await page.fill('#game-name', '연습');
       await page.click('#secondary');
+      await page.waitForSelector('#custom-settings[data-view="locked"]');
       assert.ok(await page.isDisabled('#more'));
+      assert.ok(await page.isDisabled('#custom-shots'));
+      assert.equal(await page.textContent('#saved-summary small'), '10점 초과 · 소수점 ON');
       await page.click('#to-list');
+      assert.deepEqual(await page.locator('#extras label').allTextContents(), options);
+      await page.fill('#game-name', '주말 연습');
       await page.fill('#game-description', '일곱 엔드');
+      await page.selectOption('#custom-shots', '8');
       for (let i=0; i<4; i++) await page.click('#more');
+      assert.equal(await page.textContent('#custom-ends'), '7 엔드 (56발)');
       await page.click('[data-scope="none"]');
       await page.click('#primary');
+      await page.waitForSelector('#custom-settings[data-view="locked"]');
       await snapshot(page, 'custom-locked');
+      const second = await freshPage({width:390,height:844});
+      await seedLegacy(second.page);
+      assert.equal(presets.size, 2);
+      await second.page.getByText('주말 연습', {exact:true}).click({timeout:4000});
+      assert.equal(await second.page.inputValue('#custom-shots'), '8');
+      await second.page.click('#primary');
+      assert.equal(await second.page.textContent('#custom-title'), '주말 연습');
+      assert.equal(await second.page.locator('#current input').count(), 8);
+      await snapshot(second.page, 'custom-second-device');
+      await second.context.close();
       await page.reload();
       await page.click(menu);
-      await page.getByText('연습', {exact:true}).click();
+      await page.getByText('주말 연습', {exact:true}).click();
       await page.click('#primary');
-      assert.equal(await page.textContent('#maximum-value'), '/ 420');
+      assert.ok(await title.isVisible());
+      assert.equal(await title.textContent(), '주말 연습');
+      assert.equal(await page.textContent('#maximum-value'), '/ 560');
       assert.ok(await page.isHidden('#countdown'));
-      await submitEnd(page, ['X','12.5','8','7','2','1']);
+      await submitEnd(page, ['X','12.5','8','7','2','1','4','5']);
       await fillEnd(page, ['6']);
       await page.click('#stop');
       await page.reload();
       await page.click('#restore');
-      assert.deepEqual(await shotValues(page), ['6','','','','','']);
-      assert.equal(await page.textContent('#total-value'), '46.5');
+      assert.equal(await title.textContent(), '주말 연습');
+      assert.deepEqual(await shotValues(page), ['6','','','','','','','']);
+      assert.equal(await page.textContent('#total-value'), '55.5');
+      assert.equal(await page.textContent('#composition'), '7엔드 · 56발');
       assert.ok(await page.locator('#history tbody').evaluate(el => el.scrollHeight > el.clientHeight));
       assert.ok(await page.locator('#total-value').evaluate(el => el.scrollWidth <= el.clientWidth));
       await snapshot(page, 'custom-seven');
@@ -153,10 +208,12 @@ let base;
       await page.click(menu);
       await page.click('#custom-new');
       await page.click('[data-scope="end"]');
+      await page.fill('#game-name', '등록하지 않은 이름');
       await page.fill('#minutes','00');
       await page.fill('#seconds','01');
       await page.click('#primary');
       await page.waitForSelector('#current input:disabled');
+      assert.equal(await title.textContent(), '커스텀 게임');
       assert.equal(await page.textContent('#remaining'), '00:00');
       await page.click('#confirm');
       assert.ok(await page.locator('#current input').first().isEnabled());
@@ -167,12 +224,15 @@ let base;
       await page.fill('#seconds','01');
       await page.click('#primary');
       await page.waitForSelector('#current input:disabled');
+      assert.equal(await title.textContent(), '커스텀 게임');
       assert.ok(await page.isDisabled('#confirm'));
       await snapshot(page, 'custom-expired');
       await page.click('#stop');
       await page.click('.menu-modes [data-mode="3"]');
       await page.click('#menu-start');
       assert.equal(await page.textContent('#maximum-value'), '/ 180');
+      assert.ok(await title.isHidden());
+      assert.equal(presets.size, 2);
       await context.close();
     }
     if (process.argv.includes('--custom')) {
