@@ -34,7 +34,7 @@ function check(condition, message) { assert.ok(condition, message); checks++; }
 async function checkMenuModes(page) {
   const menu = page.locator('.menu-modes');
   check(await menu.getAttribute('lang')==='ko', 'mode names marked as Korean');
-  assert.deepEqual(await menu.locator('button').allTextContents(), ['미니','정규','랭킹']);
+  assert.deepEqual(await menu.locator('button').allTextContents(), ['미니','정규','랭킹','커스텀']);
   checks++;
 }
 async function checkCamera(page) {
@@ -61,7 +61,7 @@ async function checkStaffBar(page, paused=false) {
     header.lang, header.querySelector('#mode').getAttribute('aria-label'),
     ...Array.from(header.querySelectorAll('button, [data-i18n="elapsed"], #mode span'), e => e.textContent)
   ]);
-  assert.deepEqual(staff, ['ko','경기 방식','직전 경기 불러오기','START',paused?'RESUME':'PAUSE','STOP','경과 시간','미니','정규','랭킹']);
+  assert.deepEqual(staff, ['ko','경기 방식','직전 경기 불러오기','START',paused?'RESUME':'PAUSE','STOP','경과 시간','미니','정규','랭킹','커스텀']);
   checks++;
 }
 async function checkWarning(page, table) {
@@ -112,6 +112,39 @@ let base;
     headless:true, args:['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream']
   });
   try {
+    {
+      const {page, context} = await freshPage();
+      await checkMenuModes(page);
+      await page.click('.menu-modes [data-mode="custom"]');
+      await page.selectOption('#custom-ends', '2');
+      await page.selectOption('#custom-shots', '4');
+      assert.equal(await page.textContent('#custom-total'), '총 8발');
+      await snapshot(page, 'custom-menu');
+      await page.click('#menu-start');
+      await checkStaffBar(page);
+      assert.equal(await page.textContent('#maximum-value'), '/ 80');
+      await submitEnd(page, ['X','9','8','7']);
+      await fillEnd(page, ['6']);
+      await page.click('#stop');
+      await page.reload();
+      await page.click('#restore');
+      assert.equal(await page.getAttribute('#game','data-mode'), 'custom');
+      assert.deepEqual(await shotValues(page), ['6','','','']);
+      await submitEnd(page, ['6','7','8','9']);
+      assert.equal(await page.textContent('#total-value'), '64');
+      assert.ok(await page.isDisabled('#confirm'));
+      await page.click('#stop');
+      await page.click('.menu-modes [data-mode="3"]');
+      await page.click('#menu-start');
+      assert.equal(await page.textContent('#maximum-value'), '/ 180');
+      await context.close();
+    }
+    if (process.argv.includes('--custom')) {
+      assert.deepEqual(errors, []);
+      assert.deepEqual(failedAssets, []);
+      console.log('PASS: custom game and return to mini');
+      return;
+    }
     // The complete four-language, three-mode matrix, including both ranking sets.
     for (const language of ['ko','en','zh','ja']) {
       const {page, context} = await freshPage();

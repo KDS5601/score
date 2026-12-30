@@ -6,10 +6,10 @@
   <meta name="theme-color" content="#071328">
   <title>ROBIN HOOD</title>
   <link rel="preload" href="assets/fonts/PretendardVariable.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="style.css?v=18">
-  <script src="i18n.js?v=18" defer></script>
-  <script src="slides.js?v=18" defer></script>
-  <script src="game.js?v=18" defer></script>
+  <link rel="stylesheet" href="style.css?v=20">
+  <script src="i18n.js?v=20" defer></script>
+  <script src="slides.js?v=20" defer></script>
+  <script src="game.js?v=20" defer></script>
 </head>
 <body>
   <main id="game" data-screen="start" data-mode="6" aria-label="ROBIN HOOD">
@@ -32,6 +32,7 @@
           <label><input type="radio" name="mode" value="3"><span data-i18n="mini">미니</span></label>
           <label><input type="radio" name="mode" value="6" checked><span data-i18n="regular">정규</span></label>
           <label><input type="radio" name="mode" value="ranking" id="ranking"><span data-i18n="ranking">랭킹</span></label>
+          <label><input type="radio" name="mode" value="custom" id="custom"><span>커스텀</span></label>
         </fieldset>
         <small id="storage-status" role="status"></small>
       </header>
@@ -46,6 +47,12 @@
           <button type="button" data-mode="3" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#icon-target"/></svg><span data-i18n="mini">미니</span></button>
           <button type="button" data-mode="6" aria-pressed="true"><svg class="icon" aria-hidden="true"><use href="#icon-target"/></svg><span data-i18n="regular">정규</span></button>
           <button type="button" data-mode="ranking" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#icon-trophy"/></svg><span data-i18n="rankingLong">랭킹</span></button>
+          <button type="button" data-mode="custom" aria-pressed="false" aria-controls="custom-options"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7h4m6 0h8M3 17h8m6 0h4"/><circle cx="10" cy="7" r="3"/><circle cx="14" cy="17" r="3"/></svg><span>커스텀</span></button>
+        </div>
+        <div id="custom-options" lang="ko" hidden>
+          <label>엔드 수 <select id="custom-ends"></select></label>
+          <label>엔드당 발수 <select id="custom-shots"></select></label>
+          <output id="custom-total" for="custom-ends custom-shots"></output>
         </div>
         <button type="button" id="menu-start" lang="en"><span class="play-icon" aria-hidden="true"></span><span>START</span></button>
         <div class="language-panel">
