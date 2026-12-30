@@ -137,10 +137,6 @@ td:has(.point.is-x)::before { content: ''; position: absolute; width: 2.33cqw; h
 .menu-modes { position: absolute; top: 7.615cqw; left: 2.952cqw; right: 2.253cqw; display: flex; gap: .8cqw; }
 .menu-modes button { flex: 1; min-width: 0; height: 4.506cqw; padding: 0; border: 0; background: transparent url('assets/ui/menu-mode.svg') center / 100% 100% no-repeat; font-size: 1.787cqw; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: .45cqw; }
 .menu-modes [aria-pressed='true'] { color: #06263c; background-image: url('assets/ui/menu-mode-active.svg'); background-size: 114.3% 141.4%; }
-[data-mode="custom"] .menu-modes { top: 3.5cqw; }
-#custom-options:not([hidden]) { position: absolute; inset: 9.5cqw 3cqw auto; display: flex; align-items: center; justify-content: space-between; font-size: 1.4cqw; font-weight: 700; }
-#custom-options select { margin-left: .35em; padding: .3em .55em; font: inherit; color: inherit; background: var(--surface); border: 1px solid var(--border); border-radius: .35em; cursor: pointer; }
-#custom-total { color: var(--accent); }
 #menu-start { position: absolute; top: 15.384cqw; left: 2.408cqw; right: 2.408cqw; height: 9.48cqw; border: 0; padding: 0; background: transparent url('assets/ui/menu-start.svg') center / 106% 126.2% no-repeat; font-size: 4.972cqw; font-weight: 700; color: #f0f8ff; display: flex; align-items: center; justify-content: center; gap: 2.2cqw; }
 #menu-start::after { content: ''; position: absolute; inset: -.1cqw -.75cqw; background: url('assets/ui/menu-start-brackets.svg') center / 100% 100% no-repeat; pointer-events: none; }
 .play-icon { width: 3.7cqw; height: 5.5cqw; background: #e9f7ff; clip-path: polygon(0 0, 100% 50%, 0 100%); }
@@ -196,9 +192,7 @@ td:has(.point.is-x)::before { content: ''; position: absolute; width: 2.33cqw; h
   .set-total { font-size: 2.5cqw; }
   .quick-language { bottom: 2cqw; left: 4cqw; font-size: 3cqw; }
   .start-panel { height: 76cqw; }
-  #custom-options:not([hidden]) { inset: 15cqw 1cqw auto; font-size: 3.5cqw; }
-  [data-mode="custom"] #menu-start { top: 25cqw; height: 18cqw; }
-  .menu-modes, [data-mode="custom"] .menu-modes { top: 1cqw; left: 0; right: 0; gap: 2cqw; }
+  .menu-modes { top: 1cqw; left: 0; right: 0; gap: 2cqw; }
   .menu-modes button { height: 12cqw; font-size: 4cqw; gap: 1.7cqw; }
   :lang(ja) thead th { font-size: 2.4cqw; }
   #menu-start { top: 20cqw; left: 1cqw; right: 1cqw; height: 20cqw; font-size: 10cqw; gap: 4cqw; }

@@ -2,8 +2,10 @@
 
 const byId = (id) => document.getElementById(id);
 const standardEnds = 6;
-const maxCustomEnds = 12;
-const maxCustomShots = 6;
+let rules = null;
+let endStartedMs = 0;
+let expired = false;
+let deadline;
 let ends = standardEnds;
 const endsPerSet = 3;
 const current = byId('current');
@@ -21,12 +23,6 @@ let cameraMessage = '';
 const mode = byId('mode');
 const ranking = byId('ranking');
 const custom = byId('custom');
-const customEnds = byId('custom-ends');
-const customShots = byId('custom-shots');
-for (const [select, limit] of [[customEnds, maxCustomEnds], [customShots, maxCustomShots]]) {
-  for (let n = 1; n <= limit; n++) select.add(new Option(n, n));
-  select.value = 6;
-}
 let shots;
 let scores = [];
 let endIndex = 0;
@@ -34,7 +30,8 @@ let activeGame = false;
 let cameraRequest = null;
 let previewCamera = false;
 const storageKey = 'robin-hood.previous-game.v1';
-const scorePattern = /^(?:0*(?:[0-9]|10)|[Xx])$/;
+const standardPattern = /^(?:0*(?:[0-9]|10)|[Xx])$/;
+let scorePattern = standardPattern;
 const storedScorePattern = /^(?:[0-9]+|[0-9]*\.[0-9]+|[Xx])$/;
 const restore = byId('restore');
 let previousGame = readPreviousGame();
@@ -48,9 +45,12 @@ function readPreviousGame() {
     const game = JSON.parse(localStorage.getItem(storageKey));
     if (!game || !Number.isFinite(game.startedAt)
         || !Number.isFinite(game.playedMs) || game.playedMs < 0) return null;
+    if (game.rules && (!customMenu.valid(game.rules) || game.rules.ends !== game.customEnds
+        || game.shots !== 6 || !Number.isFinite(game.endStartedMs) || game.endStartedMs < 0
+        || game.endStartedMs > game.playedMs)) return null;
     if (game.customEnds !== undefined) {
-      if (game.ranking || !Number.isInteger(game.customEnds) || game.customEnds < 1 || game.customEnds > maxCustomEnds
-          || !Number.isInteger(game.shots) || game.shots < 1 || game.shots > maxCustomShots) return null;
+      if (game.ranking || !Number.isInteger(game.customEnds) || game.customEnds < 1 || (!game.rules && game.customEnds > 12)
+          || !Number.isInteger(game.shots) || game.shots < 1 || game.shots > 6) return null;
     } else if (![3, 6].includes(game.shots) || (game.ranking === true && game.shots !== 6)) return null;
     const validRows = Array.isArray(game.scores) && game.scores.length <= (game.customEnds ?? standardEnds)
       && game.scores.every(row => Array.isArray(row) && row.length === game.shots
@@ -68,7 +68,27 @@ function elapsedMs() {
   return playedMs + (resumedAt === null ? 0 : performance.now() - resumedAt);
 }
 
+function remainingMs() {
+  if (!rules || rules.scope === 'none') return Infinity;
+  return rules.seconds * 1000 - (elapsedMs() - (rules.scope === 'end' ? endStartedMs : 0));
+}
+
+function timeLabel(seconds) {
+  return [Math.floor(seconds / 60), seconds % 60].map(n => String(n).padStart(2, '0')).join(':');
+}
+
 function displayTimes() {
+  const left = remainingMs();
+  if (Number.isFinite(left)) byId('remaining').textContent = timeLabel(Math.max(0, Math.ceil(left / 1000)));
+  if (activeGame && !expired && left <= 0) {
+    // Resolve unfinished edits before disabling validation on the inputs.
+    for (const field of document.querySelectorAll('.point:invalid')) {
+      field.value = field.defaultValue;
+      validateScore(field);
+    }
+    expired = true;
+    updateControls();
+  }
   const seconds = Math.floor(elapsedMs() / 1000);
   byId('elapsed').textContent = [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60]
     .map(n => String(n).padStart(2, '0')).join(':');
@@ -79,15 +99,23 @@ function displayTimes() {
 
 function syncClock() {
   clearInterval(clockInterval);
+  clearTimeout(deadline);
   displayTimes();
-  if (resumedAt !== null) clockInterval = setInterval(displayTimes, 500);
+  if (resumedAt !== null) {
+    clockInterval = setInterval(displayTimes, 250);
+    const left = remainingMs();
+    if (Number.isFinite(left) && left > 0) deadline = setTimeout(displayTimes, Math.ceil(left));
+  }
 }
 
 function saveGame() {
   const draft = [...current.querySelectorAll('input')].map(input => input.value);
   if (!startedAt || (previousGame && !scores.length && draft.every(value => value === ''))) return;
   previousGame = { shots, ranking: ranking.checked, scores: scores.map(row => [...row]), draft, startedAt, playedMs: elapsedMs() };
-  if (custom.checked) previousGame.customEnds = ends;
+  if (custom.checked) {
+    previousGame.customEnds = ends;
+    if (rules) Object.assign(previousGame, {rules, endStartedMs});
+  }
   persistPreviousGame();
 }
 
@@ -122,6 +150,18 @@ function makeHeader(table) {
   for (const label of labels) cell(row, 'th', label).scope = 'col';
 }
 
+function customPattern(options) {
+  const number = options.high ? '[0-9]+' : '0*[0-9]';
+  const fraction = options.decimal ? '(?:[.][0-9]+)?' : '';
+  const ten = options.decimal ? '0*10(?:[.]0+)?' : '0*10';
+  return new RegExp('^(?:' + number + fraction + '|' + ten + '|[Xx])$');
+}
+
+function scoreHint() {
+  if (!rules) return t('scoreHint');
+  return [rules.high ? '0 이상' : '0~10', rules.decimal ? '소수 가능' : '정수', 'X'].join(' · ');
+}
+
 function scoreInput(end, shot) {
   const input = document.createElement('input');
   input.type = 'text';
@@ -130,7 +170,7 @@ function scoreInput(end, shot) {
   input.spellcheck = false;
   input.autocomplete = 'off';
   input.pattern = scorePattern.source;
-  input.title = t('scoreHint');
+  input.title = scoreHint();
   input.dataset.end = end;
   input.dataset.shot = shot;
   input.addEventListener('input', event => {
@@ -156,7 +196,7 @@ function scoreInput(end, shot) {
 function validateScore(input) {
   // Convert only full-width digits and X, after the IME has finished composing.
   const value = input.value.replace(/[０-９Ｘｘ]+/g, text => text.normalize('NFKC'));
-  const tooHigh = Number(value) > 10;
+  const tooHigh = !rules?.high && Number(value) > 10;
   // Reject the entire edit, including a paste. Never truncate 100 to 10.
   if (tooHigh) input.value = input.defaultValue;
   else if (value !== input.value) input.value = value;
@@ -237,8 +277,11 @@ function updateTotal() {
   const entered = scores[endIndex] ?? [...current.querySelectorAll('input')].map(input => input.value).filter(value => scorePattern.test(value));
   current.querySelector('.sum').textContent = sumScores(entered);
   const points = scores.slice(0, endIndex).flat().concat(entered);
-  byId('total-value').textContent = sumScores(points);
-  byId('total-value').title = sumScores(points);
+  const total = byId('total-value');
+  total.textContent = total.title = sumScores(points);
+  // Fit longer decimal totals without changing the standard scoreboard.
+  total.style.fontSize = rules && total.textContent.length > 3
+    ? Math.max(0.36, 3.15 / total.textContent.length) + 'em' : '';
   byId('maximum-value').textContent = '/ ' + (ends * shots * 10);
   byId('average-value').textContent = averageScore(points);
   byId('average-value').title = averageScore(points);
@@ -349,9 +392,10 @@ function renderHistory() {
 
 function updateCameraPanel() {
   if (activeGame) previewCamera = false;
-  cameraToggle.hidden = activeGame;
+  const cameraOnly = activeGame || !byId('custom-panel').hidden;
+  cameraToggle.hidden = cameraOnly;
   cameraToggle.setAttribute('aria-pressed', String(previewCamera));
-  window.idleSlides?.show(!activeGame, previewCamera);
+  window.idleSlides?.show(!cameraOnly, previewCamera);
 }
 
 cameraToggle.addEventListener('click', () => {
@@ -363,27 +407,49 @@ cameraToggle.addEventListener('click', () => {
 
 function updateControls() {
   const paused = activeGame && resumedAt === null;
-  byId('game').dataset.screen = startedAt ? 'game' : 'start';
+  const inMenu = !byId('custom-panel').hidden;
+  byId('game').dataset.screen = startedAt ? 'game' : inMenu ? 'custom' : 'start';
+  byId('composition').textContent = custom.checked ? ends + '엔드 · ' + ends * shots + '발' : '';
+  byId('countdown').hidden = !activeGame || !rules || rules.scope === 'none';
+  byId('countdown').classList.toggle('expired', expired);
+  for (const warning of document.querySelectorAll('.score-warning')) {
+    warning.textContent = rules ? scoreHint() : t('scoreWarning');
+  }
   byId('game').dataset.mode = mode.querySelector(':checked').value;
   document.querySelectorAll('.menu-modes button').forEach(button => {
     button.setAttribute('aria-pressed', String(button.dataset.mode === byId('game').dataset.mode));
   });
-  start.disabled = activeGame;
+  start.disabled = activeGame || inMenu;
   pause.disabled = !activeGame;
   pause.textContent = window.i18n.staffText(paused ? 'resume' : 'pause');
   pause.classList.toggle('resume', paused);
   stop.disabled = !startedAt;
   updateCameraPanel();
   restore.disabled = paused || !previousGame || (activeGame && scores.length === ends);
-  for (const field of historyTable.querySelectorAll('input, button')) field.disabled = paused;
+  for (const field of historyTable.querySelectorAll('input, button')) field.disabled = paused || expired;
   mode.disabled = activeGame;
   const canEnterScore = activeGame && !paused && scores.length < ends;
   [...historyTable.tBodies[0]?.rows ?? []].forEach((row, index) => {
     row.classList.toggle('current-end', activeGame && index === endIndex && scores.length < ends);
   });
-  confirmEnd.disabled = !canEnterScore;
-  for (const input of current.querySelectorAll('input')) input.disabled = !canEnterScore;
+  confirmEnd.disabled = !canEnterScore || (expired && rules?.scope !== 'end');
+  for (const input of current.querySelectorAll('input')) input.disabled = !canEnterScore || expired;
+  if (ends > 6 && activeGame) {
+    const body = historyTable.tBodies[0];
+    const row = body?.rows[endIndex];
+    if (row) body.scrollTop = Math.max(0, (endIndex + 1) * row.getBoundingClientRect().height - body.clientHeight);
+  }
   updateTotal();
+}
+
+// A delayed timer callback in a background tab must not allow late edits.
+for (const table of [current, historyTable]) {
+  table.addEventListener('beforeinput', event => {
+    if (remainingMs() <= 0) {
+      event.preventDefault();
+      displayTimes();
+    }
+  }, true);
 }
 
 function releaseCamera() {
@@ -421,6 +487,8 @@ async function showCamera() {
 }
 
 function newBoard(begin) {
+  expired = false;
+  endStartedMs = 0;
   activeGame = begin;
   startedAt = begin ? Date.now() : 0;
   resumedAt = begin ? performance.now() : null;
@@ -432,12 +500,25 @@ function newBoard(begin) {
   syncClock();
 }
 
-function applySettings() {
-  ends = custom.checked ? Number(customEnds.value) : standardEnds;
-  shots = custom.checked ? Number(customShots.value) : ranking.checked ? 6 : Number(mode.querySelector(':checked').value);
-  byId('custom-options').hidden = !custom.checked;
-  byId('custom-total').textContent = '총 ' + ends * shots + '발';
+function applySettings(options = null, legacy = null) {
+  rules = options;
+  scorePattern = rules ? customPattern(rules) : standardPattern;
+  ends = rules?.ends ?? legacy?.customEnds ?? standardEnds;
+  shots = legacy?.shots ?? (ranking.checked || custom.checked ? 6 : Number(mode.querySelector(':checked').value));
   historyTable.style.setProperty('--ends', ends);
+  historyTable.classList.toggle('scrolling', ends > 6);
+  if (rules) {
+    const perEnd = rules.scope === 'end';
+    byId('timer-label').textContent = perEnd ? '엔드별 남은 시간' : '게임 전체 남은 시간';
+    byId('timer-note').textContent = perEnd ? '매 엔드 시작 시 초기화' : '경기 중 계속 차감';
+    byId('duration-label').textContent = '/ ' + timeLabel(rules.seconds);
+  }
+}
+
+function resetBoard() {
+  byId('custom-panel').hidden = true;
+  if (custom.checked) mode.querySelector('[value="6"]').checked = true;
+  configureBoard();
 }
 
 function configureBoard() {
@@ -447,12 +528,21 @@ function configureBoard() {
 }
 
 mode.addEventListener('change', configureBoard);
-byId('custom-options').addEventListener('change', configureBoard);
 
 document.querySelectorAll('.menu-modes button').forEach(button => {
   button.addEventListener('click', () => {
     if (activeGame) return;
     const field = mode.querySelector('input[value="' + button.dataset.mode + '"]');
+    if (field === custom) {
+      customMenu.open(options => {
+        custom.checked = true;
+        applySettings(options);
+        beginGame();
+      }, updateControls);
+      updateControls();
+      showCamera();
+      return;
+    }
     field.checked = true;
     configureBoard();
   });
@@ -470,7 +560,7 @@ window.addEventListener('languagechange', () => {
   if (ranking.checked) historyTable.tHead.rows[0].cells[shots + 2].textContent = t('setTotal');
   if (historyTable.tFoot) historyTable.tFoot.rows[0].cells[0].textContent = t('footer');
   document.querySelectorAll('.point').forEach(input => {
-    input.title = t('scoreHint');
+    input.title = scoreHint();
     input.setAttribute('aria-label', t('scoreLabel', input.dataset));
     if (input.validity.customError) input.setCustomValidity(input.title);
   });
@@ -480,11 +570,13 @@ window.addEventListener('languagechange', () => {
   updateControls();
 });
 
-start.addEventListener('click', () => {
+start.addEventListener('click', beginGame);
+
+function beginGame() {
   newBoard(true);
   showCamera();
   current.querySelector('input').focus();
-});
+}
 
 function freezeClock() {
   playedMs = elapsedMs();
@@ -509,7 +601,8 @@ pause.addEventListener('click', () => {
 
 stop.addEventListener('click', () => {
   saveGame();
-  newBoard(false);
+  activeGame = false;
+  resetBoard();
 });
 
 restore.addEventListener('click', () => {
@@ -518,12 +611,13 @@ restore.addEventListener('click', () => {
   if (activeGame) saveGame();
   if (game.customEnds) {
     custom.checked = true;
-    customEnds.value = game.customEnds;
-    customShots.value = game.shots;
   } else {
     mode.querySelector('input[value="' + (game.ranking === true ? 'ranking' : game.shots) + '"]').checked = true;
   }
-  applySettings();
+  byId('custom-panel').hidden = true;
+  applySettings(game.rules, game);
+  expired = false;
+  endStartedMs = game.endStartedMs || 0;
   scores = game.scores.map(row => [...row]);
   endIndex = Math.min(scores.length, ends - 1);
   startedAt = game.startedAt;
@@ -532,6 +626,7 @@ restore.addEventListener('click', () => {
   resumedAt = performance.now();
   renderCurrent(game.draft);
   renderHistory();
+  updateControls();
   syncClock();
   if (!confirmEnd.disabled) focusNextShot();
 });
@@ -553,6 +648,7 @@ current.addEventListener('keydown', event => {
 
 byId('end-form').addEventListener('submit', event => {
   event.preventDefault();
+  if (remainingMs() <= 0) displayTimes();
   if (confirmEnd.disabled) return;
   const invalidEdit = historyTable.querySelector('input:invalid');
   if (invalidEdit) {
@@ -568,6 +664,11 @@ byId('end-form').addEventListener('submit', event => {
     return;
   }
   endIndex++;
+  if (rules?.scope === 'end') {
+    endStartedMs = elapsedMs();
+    expired = false;
+    syncClock();
+  }
   renderCurrent();
   current.querySelector('input').focus();
 });
