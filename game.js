@@ -1,7 +1,10 @@
 'use strict';
 
 const byId = (id) => document.getElementById(id);
-const ends = 6;
+const standardEnds = 6;
+const maxCustomEnds = 12;
+const maxCustomShots = 6;
+let ends = standardEnds;
 const endsPerSet = 3;
 const current = byId('current');
 const historyTable = byId('history');
@@ -17,7 +20,14 @@ let cameraMessage = '';
 
 const mode = byId('mode');
 const ranking = byId('ranking');
-let shots = ranking.checked ? 6 : Number(mode.querySelector(':checked').value);
+const custom = byId('custom');
+const customEnds = byId('custom-ends');
+const customShots = byId('custom-shots');
+for (const [select, limit] of [[customEnds, maxCustomEnds], [customShots, maxCustomShots]]) {
+  for (let n = 1; n <= limit; n++) select.add(new Option(n, n));
+  select.value = 6;
+}
+let shots;
 let scores = [];
 let endIndex = 0;
 let activeGame = false;
@@ -36,9 +46,13 @@ let clockInterval;
 function readPreviousGame() {
   try {
     const game = JSON.parse(localStorage.getItem(storageKey));
-    if (!game || ![3, 6].includes(game.shots) || (game.ranking === true && game.shots !== 6) || !Number.isFinite(game.startedAt)
+    if (!game || !Number.isFinite(game.startedAt)
         || !Number.isFinite(game.playedMs) || game.playedMs < 0) return null;
-    const validRows = Array.isArray(game.scores) && game.scores.length <= ends
+    if (game.customEnds !== undefined) {
+      if (game.ranking || !Number.isInteger(game.customEnds) || game.customEnds < 1 || game.customEnds > maxCustomEnds
+          || !Number.isInteger(game.shots) || game.shots < 1 || game.shots > maxCustomShots) return null;
+    } else if (![3, 6].includes(game.shots) || (game.ranking === true && game.shots !== 6)) return null;
+    const validRows = Array.isArray(game.scores) && game.scores.length <= (game.customEnds ?? standardEnds)
       && game.scores.every(row => Array.isArray(row) && row.length === game.shots
         && row.every(point => (typeof point === 'string' && storedScorePattern.test(point))
           || (Number.isSafeInteger(point) && point >= 0)));
@@ -73,6 +87,7 @@ function saveGame() {
   const draft = [...current.querySelectorAll('input')].map(input => input.value);
   if (!startedAt || (previousGame && !scores.length && draft.every(value => value === ''))) return;
   previousGame = { shots, ranking: ranking.checked, scores: scores.map(row => [...row]), draft, startedAt, playedMs: elapsedMs() };
+  if (custom.checked) previousGame.customEnds = ends;
   persistPreviousGame();
 }
 
@@ -349,7 +364,7 @@ cameraToggle.addEventListener('click', () => {
 function updateControls() {
   const paused = activeGame && resumedAt === null;
   byId('game').dataset.screen = startedAt ? 'game' : 'start';
-  byId('game').dataset.mode = ranking.checked ? 'ranking' : String(shots);
+  byId('game').dataset.mode = mode.querySelector(':checked').value;
   document.querySelectorAll('.menu-modes button').forEach(button => {
     button.setAttribute('aria-pressed', String(button.dataset.mode === byId('game').dataset.mode));
   });
@@ -417,17 +432,29 @@ function newBoard(begin) {
   syncClock();
 }
 
-mode.addEventListener('change', event => {
-  shots = ranking.checked ? 6 : Number(event.target.value);
+function applySettings() {
+  ends = custom.checked ? Number(customEnds.value) : standardEnds;
+  shots = custom.checked ? Number(customShots.value) : ranking.checked ? 6 : Number(mode.querySelector(':checked').value);
+  byId('custom-options').hidden = !custom.checked;
+  byId('custom-total').textContent = '총 ' + ends * shots + '발';
+  historyTable.style.setProperty('--ends', ends);
+}
+
+function configureBoard() {
+  if (activeGame) return;
+  applySettings();
   newBoard(false);
-});
+}
+
+mode.addEventListener('change', configureBoard);
+byId('custom-options').addEventListener('change', configureBoard);
 
 document.querySelectorAll('.menu-modes button').forEach(button => {
   button.addEventListener('click', () => {
     if (activeGame) return;
     const field = mode.querySelector('input[value="' + button.dataset.mode + '"]');
     field.checked = true;
-    field.dispatchEvent(new Event('change', {bubbles: true}));
+    configureBoard();
   });
 });
 
@@ -489,8 +516,14 @@ restore.addEventListener('click', () => {
   const game = previousGame;
   if (!game) return;
   if (activeGame) saveGame();
-  shots = game.shots;
-  mode.querySelector('input[value="' + (game.ranking === true ? 'ranking' : shots) + '"]').checked = true;
+  if (game.customEnds) {
+    custom.checked = true;
+    customEnds.value = game.customEnds;
+    customShots.value = game.shots;
+  } else {
+    mode.querySelector('input[value="' + (game.ranking === true ? 'ranking' : game.shots) + '"]').checked = true;
+  }
+  applySettings();
   scores = game.scores.map(row => [...row]);
   endIndex = Math.min(scores.length, ends - 1);
   startedAt = game.startedAt;
@@ -545,4 +578,4 @@ window.addEventListener('pagehide', () => {
 });
 window.addEventListener('pageshow', showCamera);
 
-newBoard(false);
+configureBoard();
