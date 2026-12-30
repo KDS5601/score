@@ -92,6 +92,7 @@ async function snapshot(page, name) {
 }
 // Keep test registrations off the live scoreboard, even when testing from a local server.
 const presets = new Map();
+const deleted = new Set();
 let revision = 0;
 async function syncGames(route) {
   const {op, game, revision:seen} = route.request().postDataJSON();
@@ -100,10 +101,15 @@ async function syncGames(route) {
     assert.equal(game.version, presets.get(game.id)?.version ?? 0);
     assert.ok(!('scores' in game));
     presets.set(game.id, {...game, version:++revision});
+  } else if (op === 'delete') {
+    assert.equal(game.version, presets.get(game.id)?.version ?? 0);
+    presets.delete(game.id);
+    deleted.add(game.id);
+    revision++;
   } else if (seen === revision) {
     return route.fulfill({status:204,headers});
   }
-  return route.fulfill({headers,json:{revision,games:[...presets.values()]}});
+  return route.fulfill({headers,json:{revision,games:[...presets.values()],deleted:[...deleted]}});
 }
 async function freshPage(viewport={width:1287,height:724}) {
   const context = await browser.newContext({viewport});
@@ -150,6 +156,7 @@ let base;
       assert.equal([...presets.values()][0].shots, 6);
       await snapshot(page, 'custom-list');
       await page.click('#custom-new');
+      assert.ok(await page.isHidden('#delete-game'));
       assert.equal(await page.inputValue('#custom-shots'), '6');
       assert.deepEqual(await page.locator('#custom-shots option').allTextContents(),
         ['1발','2발','3발','4발','5발','6발','7발','8발']);
@@ -164,6 +171,7 @@ let base;
       assert.ok(await page.isDisabled('#custom-shots'));
       assert.equal(await page.textContent('#saved-summary small'), '10점 초과 · 소수점 ON');
       await page.click('#to-list');
+      assert.ok(await page.isHidden('#delete-game'));
       assert.deepEqual(await page.locator('#extras label').allTextContents(), options);
       await page.fill('#game-name', '주말 연습');
       await page.fill('#game-description', '일곱 엔드');
@@ -174,6 +182,19 @@ let base;
       await page.click('#primary');
       await page.waitForSelector('#custom-settings[data-view="locked"]');
       await snapshot(page, 'custom-locked');
+      const [edit,remove] = await page.locator('.settings-actions button').evaluateAll(buttons =>
+        buttons.map(button => {
+          const {x,y,width,height} = button.getBoundingClientRect();
+          const {backgroundImage,color,font} = getComputedStyle(button);
+          return {x,style:{y,width,height,backgroundImage,color,font}};
+        }));
+      assert.ok(remove.x > edit.x);
+      assert.deepEqual(remove.style,edit.style);
+      await page.click('#delete-game');
+      assert.equal(await page.textContent('#delete-name'), '주말 연습');
+      await snapshot(page, 'custom-delete');
+      await page.click('#delete-cancel');
+      assert.equal(deleted.size,0);
       const second = await freshPage({width:390,height:844});
       await seedLegacy(second.page);
       assert.equal(presets.size, 2);
@@ -183,7 +204,6 @@ let base;
       assert.equal(await second.page.textContent('#custom-title'), '주말 연습');
       assert.equal(await second.page.locator('#current input').count(), 8);
       await snapshot(second.page, 'custom-second-device');
-      await second.context.close();
       await page.reload();
       await page.click(menu);
       await page.getByText('주말 연습', {exact:true}).click();
@@ -195,6 +215,14 @@ let base;
       await submitEnd(page, ['X','12.5','8','7','2','1','4','5']);
       await fillEnd(page, ['6']);
       await page.click('#stop');
+      await second.page.click('#stop');
+      await second.page.click(menu);
+      await second.page.getByText('주말 연습', {exact:true}).click();
+      await second.page.click('#delete-game');
+      await second.page.click('#delete-confirm');
+      await second.page.waitForSelector('#custom-list', {timeout:4000});
+      assert.equal(presets.size,1);
+      await second.context.close();
       await page.reload();
       await page.click('#restore');
       assert.equal(await title.textContent(), '주말 연습');
@@ -206,6 +234,15 @@ let base;
       await snapshot(page, 'custom-seven');
       await page.click('#stop');
       await page.click(menu);
+      await page.getByText('공용 목록 · 자동 동기화').waitFor();
+      const cards = page.locator('#saved-games');
+      assert.equal(await cards.getByText('주말 연습', {exact:true}).count(),0);
+      assert.equal(await cards.getByText(legacy.name, {exact:true}).count(),1);
+      await page.getByText('스피드 챌린지', {exact:true}).click();
+      await page.click('#delete-game');
+      await page.click('#delete-confirm');
+      await page.waitForSelector('#custom-list');
+      assert.equal(await cards.getByText('스피드 챌린지', {exact:true}).count(),0);
       await page.click('#custom-new');
       await page.click('[data-scope="end"]');
       await page.fill('#game-name', '등록하지 않은 이름');
@@ -232,7 +269,8 @@ let base;
       await page.click('#menu-start');
       assert.equal(await page.textContent('#maximum-value'), '/ 180');
       assert.ok(await title.isHidden());
-      assert.equal(presets.size, 2);
+      assert.equal(presets.size, 1);
+      assert.equal(deleted.size, 2);
       await context.close();
     }
     if (process.argv.includes('--custom')) {
