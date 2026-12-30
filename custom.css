@@ -42,7 +42,7 @@
 .direct strong { font-size:3.78cqw; }
 #custom-panel .direct small { display:block; font-size:2.3cqw; margin-top:.98cqw; }
 .direct button { width:24.31cqw; }
-#custom-list h3 { font-size:2.96cqw; height:4.6cqw; }
+#custom-list h3 { display:flex; align-items:center; justify-content:space-between; font-size:2.96cqw; height:4.6cqw; }
 #saved-games { margin-top:5.75cqw; display:grid; grid-template-columns:repeat(2,42.92cqw); gap:1.9cqw 3.47cqw; }
 #saved-games button.cut {
   height:15.15cqw; padding:1.89cqw 2.84cqw; font-size:2.84cqw;
@@ -66,8 +66,11 @@
 #custom-panel input.cut { width:100%; padding:0 2.63cqw; height:6.24cqw; font-weight:400; }
 .end-row { height:8.87cqw; gap:1.31cqw; }
 [data-view="new"] .end-row { height:10.18cqw; }
-.end-row div { margin-right:auto; }
-#custom-panel .end-row small { margin-left:2.63cqw; font-size:2.3cqw; }
+.end-row label { display:flex; align-items:center; gap:2.63cqw; margin-right:auto; }
+#custom-shots {
+  color:var(--text); background:var(--surface); border:1px solid var(--border);
+  border-radius:.8cqw; padding:0 1.8cqw; width:16cqw; height:7.23cqw; cursor:pointer;
+}
 .end-row button { width:7.55cqw; }
 .end-row output { width:25.3cqw; font-weight:400; white-space:nowrap; }
 .limit-row { display:grid; gap:1.31cqw; }
@@ -92,8 +95,14 @@
 #primary { width:62.4cqw; }
 #custom-panel [data-view="new"] .custom-actions button { height:8.21cqw; }
 
-[data-mode="custom"] .controls { grid-template-columns:15.512cqw 27.968cqw 30.1cqw 1fr; }
-[data-mode="custom"] .game-info { grid-column:4; padding:0; font-size:1.48cqw; }
+[data-mode="custom"] .controls { grid-template-columns:15.512cqw 27.968cqw 27.87cqw 1fr; }
+[data-mode="custom"] .game-info { grid-column:4; min-width:0; padding:0; text-align:right; font-size:1.25cqw; line-height:1.25; }
+#custom-title { display:block; overflow:hidden; text-overflow:ellipsis; font-size:1.24em; color:#a7e8ff; }
+#custom-title:empty { display:none; }
+@media (orientation:landscape) {
+  [data-mode="custom"] .controls { grid-template-rows:100%; }
+  [data-mode="custom"] #countdown[hidden] + .game-info { grid-column:3 / -1; }
+}
 #countdown { width:26.03cqw; height:3.88cqw; margin-left:auto; padding:0 .93cqw; gap:.4cqw; font-size:1.01cqw; }
 #countdown div { margin-right:auto; }
 #countdown small { display:block; font-size:.83em; color:#afc3d5; }
@@ -111,9 +120,10 @@
 #history.scrolling tbody tr { height:calc(100% / 6); }
 @media (orientation:portrait) {
   #custom-panel { min-height:92cqw; }
-  [data-mode="custom"] .controls { grid-template-columns:30cqw 1fr; }
-  [data-mode="custom"] .game-info { grid-column:1; font-size:2.95cqw; }
-  #countdown { grid-column:2; grid-row:2; width:100%; height:9cqw; font-size:2.4cqw; padding:0 2cqw; }
+  [data-mode="custom"] .controls { grid-template-columns:30cqw 21cqw 1fr; }
+  [data-mode="custom"] .play-controls { grid-column:2 / -1; }
+  [data-mode="custom"] .game-info { grid-column:3; font-size:2.95cqw; }
+  #countdown { grid-column:1 / 3; grid-row:2; width:100%; height:9cqw; font-size:2.25cqw; padding:0 2cqw; }
   [data-mode="custom"] .total-score > div { font-size:7cqw; }
   [data-mode="custom"] #maximum-value { font-size:3cqw; }
   #composition { font-size:2.4cqw; }

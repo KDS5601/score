@@ -46,11 +46,11 @@ function readPreviousGame() {
     if (!game || !Number.isFinite(game.startedAt)
         || !Number.isFinite(game.playedMs) || game.playedMs < 0) return null;
     if (game.rules && (!customMenu.valid(game.rules) || game.rules.ends !== game.customEnds
-        || game.shots !== 6 || !Number.isFinite(game.endStartedMs) || game.endStartedMs < 0
+        || game.shots !== (game.rules.shots ?? 6) || !Number.isFinite(game.endStartedMs) || game.endStartedMs < 0
         || game.endStartedMs > game.playedMs)) return null;
     if (game.customEnds !== undefined) {
       if (game.ranking || !Number.isInteger(game.customEnds) || game.customEnds < 1 || (!game.rules && game.customEnds > 12)
-          || !Number.isInteger(game.shots) || game.shots < 1 || game.shots > 6) return null;
+          || !customMenu.validShots(game.shots)) return null;
     } else if (![3, 6].includes(game.shots) || (game.ranking === true && game.shots !== 6)) return null;
     const validRows = Array.isArray(game.scores) && game.scores.length <= (game.customEnds ?? standardEnds)
       && game.scores.every(row => Array.isArray(row) && row.length === game.shots
@@ -411,6 +411,7 @@ function updateControls() {
   byId('game').dataset.screen = startedAt ? 'game' : inMenu ? 'custom' : 'start';
   byId('composition').textContent = custom.checked ? ends + '엔드 · ' + ends * shots + '발' : '';
   byId('countdown').hidden = !activeGame || !rules || rules.scope === 'none';
+  if (rules?.scope === 'end') byId('timer-label').textContent = (endIndex + 1) + ' / ' + ends + '엔드 남은 시간';
   byId('countdown').classList.toggle('expired', expired);
   for (const warning of document.querySelectorAll('.score-warning')) {
     warning.textContent = rules ? scoreHint() : t('scoreWarning');
@@ -502,16 +503,20 @@ function newBoard(begin) {
 
 function applySettings(options = null, legacy = null) {
   rules = options;
+  const title = byId('custom-title');
+  const name = typeof rules?.name === 'string' ? rules.name.trim() : '';
+  title.textContent = title.title = custom.checked ? name || '커스텀 게임' : '';
   scorePattern = rules ? customPattern(rules) : standardPattern;
   ends = rules?.ends ?? legacy?.customEnds ?? standardEnds;
-  shots = legacy?.shots ?? (ranking.checked || custom.checked ? 6 : Number(mode.querySelector(':checked').value));
+  shots = legacy?.shots ?? rules?.shots ?? (ranking.checked || custom.checked ? 6 : Number(mode.querySelector(':checked').value));
   historyTable.style.setProperty('--ends', ends);
   historyTable.classList.toggle('scrolling', ends > 6);
   if (rules) {
     const perEnd = rules.scope === 'end';
-    byId('timer-label').textContent = perEnd ? '엔드별 남은 시간' : '게임 전체 남은 시간';
-    byId('timer-note').textContent = perEnd ? '매 엔드 시작 시 초기화' : '경기 중 계속 차감';
-    byId('duration-label').textContent = '/ ' + timeLabel(rules.seconds);
+    const duration = timeLabel(rules.seconds);
+    if (!perEnd) byId('timer-label').textContent = '게임 전체 남은 시간';
+    byId('timer-note').textContent = perEnd ? '새 엔드마다 ' + duration + '으로 초기화' : '경기 중 계속 차감';
+    byId('duration-label').textContent = '/ ' + duration;
   }
 }
 
