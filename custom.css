@@ -60,7 +60,16 @@
 #settings-error { order:3; color:#ffabb7 !important; }
 #editing-note { font-size:1.8cqw; height:3.61cqw; color:#a7e8ff; padding:.4cqw 1.64cqw; background:#073248; border:1px solid #25627a; border-radius:.66cqw; }
 [data-view="locked"] #editing-note { visibility:hidden; }
-[data-view="locked"] #to-list { background:transparent url('assets/ui/control.svg') center / 100% 100% no-repeat; width:19.67cqw; height:5.3cqw; }
+.settings-actions { display:flex; gap:1.31cqw; }
+[data-view="locked"] .settings-actions button { background:transparent url('assets/ui/control.svg') center / 100% 100% no-repeat; width:19.67cqw; height:5.3cqw; }
+#delete-dialog {
+  width:min(90vw, max(330px, 68cqw)); padding:max(20px, 4cqw); text-align:center;
+  color:var(--text); background:var(--surface); border:1px solid var(--border); border-radius:1.31cqw;
+}
+#delete-dialog::backdrop { background:#030d1dbd; }
+#delete-title { font-size:max(18px, 3.6cqw); overflow-wrap:anywhere; }
+#delete-note { margin:.75em 0 1.5em; color:var(--secondary); font-size:max(14px, 2.46cqw); }
+#delete-dialog .cut { width:48%; min-height:38px; font-size:max(15px, 2.96cqw); font-weight:700; }
 #custom-settings :is(.name-row,.description-row) { display:grid; gap:.82cqw; color:var(--secondary); font-size:2.46cqw; font-weight:400; }
 #custom-settings[data-view="new"] .name-row { font-size:2.14cqw; }
 #custom-panel input.cut { width:100%; padding:0 2.63cqw; height:6.24cqw; font-weight:400; }

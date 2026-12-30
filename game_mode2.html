@@ -9,9 +9,9 @@
   <link rel="stylesheet" href="style.css?v=21">
   <script src="i18n.js?v=21" defer></script>
   <script src="slides.js?v=21" defer></script>
-  <link rel="stylesheet" href="custom.css?v=22">
-  <script src="game-library.js?v=22" defer></script>
-  <script src="custom.js?v=22" defer></script>
+  <link rel="stylesheet" href="custom.css?v=23">
+  <script src="game-library.js?v=23" defer></script>
+  <script src="custom.js?v=23" defer></script>
   <script src="game.js?v=22" defer></script>
 </head>
 <body>
@@ -82,7 +82,13 @@
           <div id="saved-games"></div>
         </div>
         <form id="custom-settings" hidden>
-          <div class="panel-title"><h2 id="settings-title">게임 설정</h2><button type="button" class="plain" id="to-list">게임 목록으로</button></div>
+          <div class="panel-title">
+            <h2 id="settings-title">게임 설정</h2>
+            <div class="settings-actions">
+              <button type="button" class="plain" id="to-list">게임 목록으로</button>
+              <button type="button" class="plain" id="delete-game" hidden>삭제하기</button>
+            </div>
+          </div>
           <div id="editing-note">저장하면 게임 이름과 설정이 모든 사용자에게 공개됩니다.</div>
           <label class="name-row"><span id="name-label">게임 이름</span><input id="game-name" maxlength="128" class="cut" placeholder="게임 이름을 입력하세요" autocomplete="off"></label>
           <label class="description-row">게임 설명<input id="game-description" maxlength="512" class="cut" autocomplete="off"></label>
@@ -118,6 +124,14 @@
           </div>
           <small id="settings-error" role="alert"></small>
         </form>
+        <dialog id="delete-dialog" aria-labelledby="delete-title" aria-describedby="delete-note">
+          <h3 id="delete-title">‘<bdi id="delete-name"></bdi>’ 게임을 삭제할까요?</h3>
+          <p id="delete-note">모든 브라우저의 공용 목록에서 사라집니다.</p>
+          <div class="custom-actions">
+            <button type="button" class="cut" id="delete-cancel" autofocus>취소</button>
+            <button type="button" class="cut primary" id="delete-confirm">삭제하기</button>
+          </div>
+        </dialog>
       </section>
       <section class="score-panel" data-i18n-aria="scorecard">
         <section class="summary" data-i18n-aria="summary">

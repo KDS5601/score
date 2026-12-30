@@ -4,6 +4,7 @@ const customMenu = (() => {
   const get = id => document.getElementById(id);
   const panel = get('custom-panel');
   const form = get('custom-settings');
+  const deleteDialog = get('delete-dialog');
   const features = {high:'10점 초과', decimal:'소수점'};
   const maxShots = 8;
   const defaults = {ends:3, shots:6, scope:'game', seconds:180, high:true, decimal:true};
@@ -113,6 +114,7 @@ const customMenu = (() => {
     get('settings-title').textContent = fresh ? '게임 설정' : '커스텀 게임';
     get('to-list').hidden = view === 'edit';
     get('to-list').textContent = fresh ? '게임 목록으로' : '수정하기';
+    get('delete-game').hidden = !locked;
     get('name-label').textContent = fresh ? '게임 이름 (등록 시 모든 사용자에게 공개)' : '게임 이름';
     get('game-name').value = draft.name || '';
     get('game-description').value = draft.description || '';
@@ -171,6 +173,29 @@ const customMenu = (() => {
 
   get('custom-new').onclick = () => settings('new');
   get('to-list').onclick = () => view === 'new' ? list() : settings('edit', selected);
+  get('delete-game').onclick = () => {
+    get('delete-name').textContent = selected.name;
+    deleteDialog.showModal();
+  };
+  get('delete-cancel').onclick = () => deleteDialog.close();
+  deleteDialog.onclose = () => { get('delete-name').textContent = ''; };
+  get('delete-confirm').onclick = async () => {
+    if (!deleteDialog.open || view !== 'locked' || form.inert) return;
+    deleteDialog.close();
+    const error = get('settings-error');
+    const pending = selected;
+    form.inert = true;
+    error.textContent = '공용 목록에서 삭제 중…';
+    try {
+      await library.remove(pending);
+      if (!panel.hidden && selected === pending) list();
+    } catch (e) {
+      error.textContent = e instanceof TypeError || e.name === 'TimeoutError'
+        ? '삭제하지 못했습니다. 네트워크 연결을 확인하고 다시 시도해 주세요.' : e.message;
+    } finally {
+      form.inert = false;
+    }
+  };
   get('less').onclick = () => updateEnds(-1);
   get('more').onclick = () => updateEnds(1);
   shotPicker.onchange = () => {
